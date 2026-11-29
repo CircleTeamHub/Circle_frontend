@@ -73,6 +73,8 @@ export function captureVideoFrame(
     video.autoplay = false;
     video.playsInline = true;
     video.preload = 'auto';
+    // Signed storage URLs can be cross-origin. Request CORS before loading so the frame is readable by canvas.
+    video.crossOrigin = 'anonymous';
     video.addEventListener('loadeddata', capture, { once: true });
     video.addEventListener('seeked', onSeeked, { once: true });
     video.addEventListener('loadedmetadata', onLoadedMetadata, { once: true });
