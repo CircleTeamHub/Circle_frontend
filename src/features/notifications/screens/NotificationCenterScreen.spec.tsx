@@ -568,9 +568,10 @@ test('friend and group requests sit in the notice list by time, with no separate
   render(<NotificationCenterScreen />);
   await screen.findByText('removed-1');
   // 新的在上:申请和知会按时间穿插,不是另起一段。
-  const order = ['friend:u1', 'removed-1', 'group:a1'].map((id) =>
-    screen.toJSON() && JSON.stringify(screen.toJSON()).indexOf(`"${id}"`));
-  expect(order).toEqual([...order].sort((a, b) => Number(a) - Number(b)));
+  const tree = JSON.stringify(screen.toJSON());
+  const order = ['friend:u1', 'removed-1', 'group:a1'].map((id) => tree.indexOf(`"${id}"`));
+  expect(order.every((i) => i >= 0)).toBe(true);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(screen.queryByTestId('notice-new-friends-shortcut')).toBeNull();
 
   fireEvent.press(screen.getByText('friend:u1'));

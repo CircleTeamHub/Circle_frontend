@@ -122,6 +122,18 @@ test('accepting a friend request flips the row to added and marks it read', asyn
   }));
 });
 
+test('a list request that was already in flight cannot undo an inline accept', async () => {
+  jest.mocked(acceptFriendRequest).mockResolvedValue(undefined);
+  const { result } = await renderLoaded();
+  let finishStale!: (value: FriendActivity[]) => void;
+  jest.mocked(fetchFriendActivities).mockReturnValueOnce(new Promise((r) => { finishStale = r; }));
+  act(() => { void result.current.reload(); });
+  await act(async () => { await result.current.act(result.current.notices[0]); });
+  // 接受之前发出的旧列表晚到:里面还是待处理。
+  await act(async () => { finishStale([activity()]); });
+  expect(result.current.notices[0]).toMatchObject({ action: null, status: 'notifications.notice.request.status.added' });
+});
+
 test('accepting a group invite shows the new status from the server', async () => {
   const joined = admission({ status: 'JOINED', unreadCount: 0 });
   jest.mocked(actOnGroupAdmission).mockResolvedValue(joined);

@@ -32,10 +32,10 @@ export const SignupLikeButton = memo(function SignupLikeButton({
   const { t } = useTranslation();
   const inactive = liked || disabled || busy;
   return (
+    // 不用 disabled:被禁用的 Pressable 不接触摸,点击会落到外层整行,误开聊天。
     <Pressable
       testID={testID}
-      onPress={onPress}
-      disabled={inactive}
+      onPress={() => { if (!inactive) onPress(); }}
       hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={

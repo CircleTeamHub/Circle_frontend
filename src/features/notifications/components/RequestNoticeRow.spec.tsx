@@ -53,7 +53,13 @@ test('a settled request shows its result as a quiet label instead of a button', 
   expect(onOpen).toHaveBeenCalledWith(settled);
 });
 
-test('the action is locked while it is running', () => {
-  render(<RequestNoticeRow notice={base} busy onOpen={jest.fn()} onAct={jest.fn()} />);
-  expect(screen.getByTestId('request-notice-action-group:a1').props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+test('the action is locked while it is running, and a tap on it does not open the row', () => {
+  const onOpen = jest.fn();
+  const onAct = jest.fn();
+  render(<RequestNoticeRow notice={base} busy onOpen={onOpen} onAct={onAct} />);
+  const button = screen.getByTestId('request-notice-action-group:a1');
+  expect(button.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+  fireEvent.press(button);
+  expect(onAct).not.toHaveBeenCalled();
+  expect(onOpen).not.toHaveBeenCalled();
 });

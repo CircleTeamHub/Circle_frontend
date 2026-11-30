@@ -76,8 +76,8 @@ export default function PostSignupsScreen() {
   const [recognitionOpen, setRecognitionOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // 一次只点一个人:等这一下落定(拿到服务端结果)再允许点下一个,名额才不会算错。
-  const [likingUserId, setLikingUserId] = useState<string | null>(null);
+  // 正在提交的点赞。可以连着点几个人(后端串行并卡住 3 人上限),在途的也先占名额。
+  const [likingIds, setLikingIds] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     mountedRef.current = true;
@@ -210,15 +210,15 @@ export default function PostSignupsScreen() {
     () => signups.filter((item) => item.recognized).length,
     [signups],
   );
-  const remainingSlots = Math.max(0, RECOGNITION_LIMIT - alreadyRecognizedCount);
+  const remainingSlots = Math.max(0, RECOGNITION_LIMIT - alreadyRecognizedCount - likingIds.size);
   // 活动结束后(后端 recognitionOpen)每行右侧出现大拇指;名额用完后后端会收口,
   // 已点过的人仍显示实心大拇指。
   const showLikes = signups.length > 0 && (recognitionOpen || alreadyRecognizedCount > 0);
-  const canLikeMore = recognitionOpen && remainingSlots > 0 && likingUserId === null;
+  const canLikeMore = recognitionOpen && remainingSlots > 0;
 
   const likeSigner = useCallback(async (signer: PostSignupItem) => {
-    if (!postId || !canLikeMore || signer.recognized) return;
-    setLikingUserId(signer.userId);
+    if (!postId || !canLikeMore || signer.recognized || likingIds.has(signer.userId)) return;
+    setLikingIds((ids) => new Set(ids).add(signer.userId));
     try {
       await submitPostCollaborationRecognitions(postId, [signer.userId]);
       if (!mountedRef.current) return;
@@ -241,9 +241,15 @@ export default function PostSignupsScreen() {
       );
       void load();
     } finally {
-      if (mountedRef.current) setLikingUserId(null);
+      if (mountedRef.current) {
+        setLikingIds((ids) => {
+          const next = new Set(ids);
+          next.delete(signer.userId);
+          return next;
+        });
+      }
     }
-  }, [postId, canLikeMore, t, load]);
+  }, [postId, canLikeMore, likingIds, t, load]);
 
   const openChat = useCallback(
     async (signer: PostSignupItem) => {
@@ -418,8 +424,8 @@ export default function PostSignupsScreen() {
                   testID={`signup-like-${item.userId}`}
                   name={item.nickname}
                   liked={Boolean(item.recognized)}
-                  disabled={!recognitionOpen || remainingSlots === 0}
-                  busy={likingUserId === item.userId}
+                  disabled={!canLikeMore}
+                  busy={likingIds.has(item.userId)}
                   onPress={() => void likeSigner(item)}
                 />
               ) : null}

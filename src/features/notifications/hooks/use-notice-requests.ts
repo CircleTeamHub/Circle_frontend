@@ -57,7 +57,12 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
   );
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const liveRef = useRef(true);
-  useEffect(() => () => { liveRef.current = false; }, []);
+  useEffect(() => {
+    liveRef.current = true;
+    return () => { liveRef.current = false; };
+  }, []);
+  // 只认最后一次发出的列表请求;行内接受也会让在途的旧列表作废,否则它晚到会把「已添加」盖回「接受」。
+  const reloadGenRef = useRef(0);
   const isCurrent = useCallback(
     () => liveRef.current && useAuthStore.getState().sessionEpoch === sessionEpoch,
     [sessionEpoch],
@@ -65,16 +70,18 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
 
   const reload = useCallback(async () => {
     if (!enabled) return;
+    const gen = ++reloadGenRef.current;
     const startedAt = Date.now();
     const revision = getPageSnapshotRevision();
     const [friends, groups] = await Promise.allSettled([fetchFriendActivities(), fetchGroupAdmissions()]);
+    const latest = isCurrent() && gen === reloadGenRef.current;
     if (friends.status === 'fulfilled') {
       writeFriendActivitiesCache(sessionEpoch, friends.value, startedAt, revision);
-      if (isCurrent()) setActivities(friends.value);
+      if (latest) setActivities(friends.value);
     } else reportHandledFailure('notificationCenter', 'loadFriendRequests', friends.reason);
     if (groups.status === 'fulfilled') {
       writeGroupAdmissionsSnapshot(sessionEpoch, undefined, groups.value, startedAt, revision);
-      if (isCurrent()) setAdmissions(groups.value.items);
+      if (latest) setAdmissions(groups.value.items);
     } else reportHandledFailure('notificationCenter', 'loadGroupRequests', groups.reason);
   }, [enabled, isCurrent, sessionEpoch]);
 
@@ -127,6 +134,7 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
   const act = useCallback(async (notice: RequestNotice) => {
     if (!notice.action || busyIds.has(notice.id)) return;
     setBusyIds((ids) => new Set(ids).add(notice.id));
+    reloadGenRef.current += 1;
     try {
       if (notice.kind === 'friend') {
         const { activity, unreadActivityIds } = notice.source;

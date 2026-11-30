@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/ui/avatar';
 import { GroupChatAvatar } from '@/components/ui/group-chat-avatar';
@@ -43,7 +43,7 @@ export const RequestNoticeRow = memo(function RequestNoticeRow({ notice, busy, o
   const { colors } = useTheme();
   const { t } = useTranslation();
   const handleOpen = useCallback(() => onOpen(notice), [notice, onOpen]);
-  const handleAct = useCallback(() => onAct(notice), [notice, onAct]);
+  const handleAct = useCallback(() => { if (!busy) onAct(notice); }, [busy, notice, onAct]);
   const actionLabel = notice.action === 'approve'
     ? t('notifications.notice.request.approve')
     : t('notifications.notice.request.accept');
@@ -52,7 +52,8 @@ export const RequestNoticeRow = memo(function RequestNoticeRow({ notice, busy, o
     <Pressable
       style={s.row}
       onPress={handleOpen}
-      accessibilityRole="button"
+      // Web 上 role=button 是真 <button>,里面还有「接受」按钮就成了 button 套 button。
+      accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
       accessibilityLabel={`${notice.title}, ${notice.summary}`}
       testID={`request-notice-${notice.id}`}
     >
@@ -80,8 +81,8 @@ export const RequestNoticeRow = memo(function RequestNoticeRow({ notice, busy, o
           {notice.action ? (
             <Pressable
               style={[s.button, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
+              // 不用 disabled:被禁用时触摸会落到整行,提交途中点一下就跳走了。
               onPress={handleAct}
-              disabled={busy}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={actionLabel}

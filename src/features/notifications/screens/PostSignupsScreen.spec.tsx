@@ -100,6 +100,7 @@ beforeEach(() => {
   jest.mocked(fetchMyPostSignups).mockReset();
   jest.mocked(fetchMyPlazaPost).mockReset().mockReturnValue(new Promise(() => {}));
   jest.mocked(updateMyPlazaPost).mockReset();
+  jest.mocked(submitPostCollaborationRecognitions).mockReset();
 });
 
 const busy = () => screen.getByTestId('list-refresh').props.accessibilityState.busy;
@@ -214,6 +215,43 @@ test('once three are liked the rest are locked but the liked ones still show', a
   expect(screen.getByTestId('signup-like-user-D').props.accessibilityState).toMatchObject({ selected: false, disabled: true });
   expect(screen.getByText('notifications.signupMgmt.recognitionFull')).toBeTruthy();
 });
+
+test('tapping a liked or locked thumb does nothing and never opens the chat', async () => {
+  const liked = (name: string) => ({ ...signup(name), recognized: true });
+  jest.mocked(fetchMyPostSignups).mockResolvedValue({
+    items: [liked('A'), liked('B'), liked('C'), signup('D')], recognitionOpen: false,
+  });
+  render(<PostSignupsScreen />);
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-A')); });
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-D')); });
+  expect(submitPostCollaborationRecognitions).not.toHaveBeenCalled();
+  expect(ensureDirectConversation).not.toHaveBeenCalled();
+});
+
+test('a second like while the first is still sending is sent too, not dropped', async () => {
+  const first = deferredLike();
+  jest.mocked(submitPostCollaborationRecognitions)
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce({ count: 1 } as never);
+  jest.mocked(fetchMyPostSignups).mockResolvedValue({ items: [signup('Alice'), signup('Bob')], recognitionOpen: true });
+  render(<PostSignupsScreen />);
+  await act(async () => { await Promise.resolve(); });
+
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-Alice')); });
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-Bob')); });
+  expect(submitPostCollaborationRecognitions).toHaveBeenNthCalledWith(1, 'post-1', ['user-Alice']);
+  expect(submitPostCollaborationRecognitions).toHaveBeenNthCalledWith(2, 'post-1', ['user-Bob']);
+  // 两个在途也占名额:3 - 2 = 1。
+  expect(screen.getByText('notifications.signupMgmt.recognitionRemaining')).toBeTruthy();
+  await act(async () => { first.resolve({ count: 1 } as never); });
+});
+
+function deferredLike() {
+  let resolve!: (value: never) => void;
+  const promise = new Promise<never>((r) => { resolve = r; });
+  return { promise, resolve };
+}
 
 test('a failed like is reported, explained, and the row stays unliked', async () => {
   const failure = new Error('offline');
