@@ -25,10 +25,12 @@ jest.mock('@react-navigation/native', () => {
 
 // 内容就绪的时机由测试自己给：真实实现要看 DOM 里有没有文字。
 let mockContentReady = () => {};
+let mockStartup: boolean | undefined;
 jest.mock('@/observability/web-screen-ready', () => ({
   __esModule: true,
-  default: ({ children, onReady }: { children: React.ReactNode; onReady?: () => void }) => {
+  default: ({ children, onReady, startup }: { children: React.ReactNode; onReady?: () => void; startup?: boolean }) => {
     mockContentReady = onReady ?? (() => {});
+    mockStartup = startup;
     return children;
   },
 }));
@@ -214,5 +216,40 @@ test('the browser going back on its own (edge swipe, back button) does not stack
     jest.advanceTimersByTime(3000);
   });
   setStack({ index: 0, routes: [{ key: 'list' }] });
+  expect(motion().animationKeyframes).toBeUndefined();
+});
+
+test('a page tells its probe when content arrives and ends startup; a group shell with its own chrome does not end startup', () => {
+  mockState = { index: 0, routes: [{ key: 'home' }] };
+  const onReady = jest.fn();
+  const page = render(
+    <ScreenTransition route={{ key: 'home' }} onReady={onReady}>
+      <Text>page</Text>
+    </ScreenTransition>,
+  );
+  expect(mockStartup).toBe(true);
+  act(() => mockContentReady());
+  expect(onReady).toHaveBeenCalledTimes(1);
+  page.unmount();
+
+  // (tabs) 这类分组外壳里有常驻的 tab 栏：它有字不等于页面出来了，启动看门狗要等到真正的页面。
+  mockState = { index: 0, routes: [{ key: '(tabs)' }] };
+  renderScreen('(tabs)');
+  expect(mockStartup).toBe(false);
+});
+
+test('a see-through sheet that was covered by a full-screen page comes back without a card transition', () => {
+  const sheet = { presentation: 'transparentModal', animation: 'fade' };
+  mockState = { index: 1, routes: [{ key: 'list' }, { key: 'quick-chat' }] };
+  renderScreen('quick-chat', sheet);
+  setStack({ index: 1, routes: [{ key: 'list' }, { key: 'quick-chat' }] });
+
+  // 半屏聊天里点「转账」：全屏页盖上来，导航器把半屏藏起来。回来时半屏连同它的暗色背景
+  // 要原样出现，整层从透明滑进来会把底下的页面闪出来。
+  hiddenByNavigator = true;
+  setStack({ index: 2, routes: [{ key: 'list' }, { key: 'quick-chat' }, { key: 'chat-sheet' }] });
+  hiddenByNavigator = false;
+  tap();
+  setStack({ index: 1, routes: [{ key: 'list' }, { key: 'quick-chat' }] });
   expect(motion().animationKeyframes).toBeUndefined();
 });

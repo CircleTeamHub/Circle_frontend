@@ -79,8 +79,9 @@ export const ScreenTransition: React.FC<ScreenTransitionProps> = ({ route, optio
       // 第一次成为栈顶 = 被推入；栈底那一页（index 0）是随导航器一起出现的，不算。
       const pushKind = enterKind === undefined && index > 0 ? resolveEnterKind(options) : null;
       if (enterKind === undefined) setEnterKind(canAnimate() ? pushKind : null);
-      // 之前被别的页面盖住、现在重新露出 = 返回。
-      if (pushKind === null && covered && canAnimate() && resolveEnterKind(options) !== null) setPopping(true);
+      // 之前被别的页面盖住、现在重新露出 = 返回。只有普通页面播：半屏这类弹层带着自己的
+      // 暗色背景，整层从透明滑回来会把底下的页面闪出来。
+      if (pushKind === null && covered && canAnimate() && resolveEnterKind(options) === 'push') setPopping(true);
       setCovered(false);
     }
   }
@@ -122,7 +123,10 @@ export const ScreenTransition: React.FC<ScreenTransitionProps> = ({ route, optio
 
   return (
     <View ref={node} style={[styles.screen, motion]}>
-      <WebScreenReady onReady={handleReady}>{children}</WebScreenReady>
+      {/* 只有带探针的页面（传了 onReady）才算启动完成：分组外壳自带 tab 栏，内容还没到就有字了。 */}
+      <WebScreenReady onReady={handleReady} startup={onReady !== undefined}>
+        {children}
+      </WebScreenReady>
     </View>
   );
 };

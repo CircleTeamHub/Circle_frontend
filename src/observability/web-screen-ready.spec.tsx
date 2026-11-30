@@ -33,3 +33,22 @@ test('an empty async route shell does not finish startup; committed page content
     else Reflect.deleteProperty(globalThis, 'MutationObserver');
   }
 });
+
+test('a shell that opts out of startup still reports its content but leaves the startup watchdog armed', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'MutationObserver');
+  Object.defineProperty(globalThis, 'MutationObserver', { configurable: true, value: class {
+    observe() {}
+    disconnect() {}
+  } });
+  try {
+    mockReady.mockClear();
+    const onReady = jest.fn();
+    const node = { textContent: 'Messages', querySelector: jest.fn(() => null) };
+    render(<WebScreenReady startup={false} onReady={onReady}>{null}</WebScreenReady>, { createNodeMock: () => node });
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(mockReady).not.toHaveBeenCalled();
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'MutationObserver', descriptor);
+    else Reflect.deleteProperty(globalThis, 'MutationObserver');
+  }
+});
