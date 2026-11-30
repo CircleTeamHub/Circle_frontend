@@ -21,6 +21,7 @@ import { Radius, Spacing, Typography, useTheme } from '@/theme';
 import { MomentMedia } from '@/features/discover/components/moment-media';
 import { MomentCommentInput } from '@/features/discover/components/moment-comment-input';
 import { MomentMentionNotice } from '@/features/discover/components/moment-mention-notice';
+import { CommentHighlight } from '@/features/discover/components/CommentHighlight';
 import { formatRelativeTime } from '@/features/discover/utils/relative-time';
 import {
   buildMomentCommentThreads,
@@ -111,9 +112,6 @@ const s = StyleSheet.create({
   },
   replyItem: {
     marginLeft: Spacing.xl + Spacing.sm,
-  },
-  targetCommentHighlight: {
-    borderRadius: Radius.md,
   },
   commentBody: { flex: 1, gap: Spacing.xs },
   commentUser: { ...Typography.caption, fontWeight: '600' },
@@ -299,7 +297,6 @@ function MomentDetailContent() {
       detailRefreshError: { backgroundColor: colors.surface },
       detailRefreshErrorText: { color: colors.textSecondary },
       detailRefreshRetry: { color: colors.iconAccent },
-      targetCommentHighlight: { backgroundColor: colors.primaryLight },
       emptyText: { color: colors.textSecondary, ...Typography.body },
     }),
     [colors],
@@ -538,14 +535,11 @@ function MomentDetailContent() {
 
     return (
     <View>
+      {item.comment.id === targetCommentId ? (
+        <CommentHighlight active={item.comment.id === highlightedCommentId} />
+      ) : null}
       <Pressable
-        style={[
-          s.commentItem,
-          item.isReply ? s.replyItem : null,
-          item.comment.id === highlightedCommentId
-            ? [s.targetCommentHighlight, d.targetCommentHighlight]
-            : null,
-        ]}
+        style={[s.commentItem, item.isReply ? s.replyItem : null]}
         onPress={() =>
           setCommentTarget({
             replyTo: {

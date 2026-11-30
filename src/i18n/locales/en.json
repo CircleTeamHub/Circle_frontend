@@ -452,18 +452,12 @@
       "signedAt": "Signed up {{time}}",
       "noSigners": "No one has signed up yet",
       "loadFailed": "Could not load signups. Please try again",
-      "searchPlaceholder": "Search signups",
-      "noSearchResults": "No matching signups",
-      "recognitionSelectionSummary": "{{count}}/{{max}} selected",
       "recognitionFull": "Like limit reached",
       "recognizedTag": "Liked",
-      "recognitionSubmit": "Like",
-      "recognitionSubmitting": "Submitting",
-      "recognitionLimitTitle": "Choose up to 3",
-      "recognitionLimitMessage": "You can like up to 3 people who signed up for each activity.",
-      "recognitionSuccessTitle": "Likes sent",
-      "recognitionSuccessMessage": "You liked {{count}} participant(s).",
-      "recognitionFailedTitle": "Submit failed"
+      "recognitionFailedTitle": "Couldn't send the like",
+      "recognitionRemaining_one": "{{count}} like left",
+      "recognitionRemaining_other": "{{count}} likes left",
+      "recognitionLike": "Like {{name}}"
     },
     "chatChannelName": "Chat messages",
     "chatChannelDescription": "New messages from friends and groups",
@@ -473,11 +467,43 @@
       "tabInteractive": "Activity",
       "tabFriendsGroups": "Social",
       "tabSystem": "System",
-      "emptySubtitle": "Activity, group and system notices show up here",
-      "newFriends": "New Friends",
-      "newFriendsHint": "Friend requests and group join requests",
+      "emptySubtitle": "Interactions, friend requests, group chats and system notices show up here",
       "unnamedGroup": "Group chat",
-      "unnamedCircle": "Circle"
+      "unnamedCircle": "Circle",
+      "request": {
+        "accept": "Accept",
+        "approve": "Approve",
+        "friend": {
+          "received": "Wants to add you as a friend",
+          "sent": "You sent a friend request",
+          "acceptedByOther": "Accepted your friend request",
+          "rejectedByOther": "Declined your friend request",
+          "acceptedByMe": "You accepted their friend request",
+          "rejectedByMe": "You declined their friend request",
+          "withdrawnByOther": "Withdrew the friend request",
+          "other": "New friend activity"
+        },
+        "group": {
+          "applied": "{{name}} asked to join the group",
+          "appliedByMe": "You asked to join the group"
+        },
+        "status": {
+          "waiting": "Pending",
+          "added": "Added",
+          "rejected": "Declined",
+          "withdrawn": "Withdrawn"
+        },
+        "groupStatus": {
+          "INVITED": "Invited",
+          "PENDING": "In review",
+          "JOINED": "Joined",
+          "LEFT": "Left",
+          "DECLINED": "Declined",
+          "REJECTED": "Rejected",
+          "EXPIRED": "Expired",
+          "CANCELLED": "Cancelled"
+        }
+      }
     }
   },
   "chat": {

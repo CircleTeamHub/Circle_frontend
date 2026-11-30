@@ -2301,18 +2301,11 @@
       "signedAt": "{{time}}에 신청",
       "noSigners": "아직 신청한 사람이 없어요",
       "loadFailed": "신청 목록을 불러오지 못했어요. 다시 시도하세요",
-      "searchPlaceholder": "신청자 검색",
-      "noSearchResults": "일치하는 신청자 없음",
-      "recognitionSelectionSummary": "{{count}}/{{max}} 선택",
       "recognitionFull": "좋아요 한도에 도달했어요",
       "recognizedTag": "좋아요 완료",
-      "recognitionSubmit": "좋아요",
-      "recognitionSubmitting": "제출 중",
-      "recognitionLimitTitle": "최대 3명 선택",
-      "recognitionLimitMessage": "각 활동마다 최대 3명의 신청자에게 좋아요를 누를 수 있어요.",
-      "recognitionSuccessTitle": "좋아요를 보냈어요",
-      "recognitionSuccessMessage": "신청자 {{count}}명에게 좋아요를 눌렀어요.",
-      "recognitionFailedTitle": "제출하지 못했어요"
+      "recognitionFailedTitle": "좋아요를 보내지 못했습니다",
+      "recognitionRemaining": "{{count}}명 더 좋아요 가능",
+      "recognitionLike": "{{name}}님에게 좋아요"
     },
     "chatChannelName": "채팅 메시지",
     "chatChannelDescription": "친구와 그룹의 새 메시지",
@@ -2322,11 +2315,43 @@
       "tabInteractive": "상호작용",
       "tabFriendsGroups": "친구·그룹",
       "tabSystem": "시스템",
-      "emptySubtitle": "상호작용, 그룹, 시스템 알림이 여기에 표시돼요",
-      "newFriends": "새로운 친구",
-      "newFriendsHint": "친구 신청과 그룹 참여 신청",
+      "emptySubtitle": "반응, 친구 요청, 그룹 채팅, 시스템 알림이 여기에 표시됩니다",
       "unnamedGroup": "그룹 채팅",
-      "unnamedCircle": "서클"
+      "unnamedCircle": "서클",
+      "request": {
+        "accept": "수락",
+        "approve": "승인",
+        "friend": {
+          "received": "친구 요청이 도착했습니다",
+          "sent": "친구 요청을 보냈습니다",
+          "acceptedByOther": "친구 요청이 수락되었습니다",
+          "rejectedByOther": "친구 요청이 거절되었습니다",
+          "acceptedByMe": "친구 요청을 수락했습니다",
+          "rejectedByMe": "친구 요청을 거절했습니다",
+          "withdrawnByOther": "친구 요청이 취소되었습니다",
+          "other": "새 친구 활동"
+        },
+        "group": {
+          "applied": "{{name}}님이 그룹 참여를 신청했습니다",
+          "appliedByMe": "그룹 참여를 신청했습니다"
+        },
+        "status": {
+          "waiting": "대기 중",
+          "added": "추가됨",
+          "rejected": "거절됨",
+          "withdrawn": "취소됨"
+        },
+        "groupStatus": {
+          "INVITED": "초대됨",
+          "PENDING": "검토 중",
+          "JOINED": "참여함",
+          "LEFT": "나감",
+          "DECLINED": "거절함",
+          "REJECTED": "거절됨",
+          "EXPIRED": "만료됨",
+          "CANCELLED": "취소됨"
+        }
+      }
     }
   },
   "search": {

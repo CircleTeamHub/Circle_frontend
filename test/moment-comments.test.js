@@ -207,7 +207,7 @@ test('Moment detail refreshes full detail data and renders dividers outside row 
   assert.doesNotMatch(detailSrc, /post\.comments\.length > 0 \? t\('moment\.commentsCount'/);
   assert.match(
     detailSrc,
-    /<View>\s*<(?:View|Pressable)\s*[\s\S]*style=\{\[\s*s\.commentItem,\s*item\.isReply \? s\.replyItem : null,[\s\S]*?\]\}[\s\S]*<\/(?:View|Pressable)>\s*<Divider \/>\s*<\/View>/,
+    /<View>\s*(?:\{[^{}]*\(\s*<CommentHighlight[^>]*\/>\s*\) : null\}\s*)?<(?:View|Pressable)\s*[\s\S]*style=\{\[\s*s\.commentItem,\s*item\.isReply \? s\.replyItem : null,?[\s\S]*?\]\}[\s\S]*<\/(?:View|Pressable)>\s*<Divider \/>\s*<\/View>/,
   );
 });
 

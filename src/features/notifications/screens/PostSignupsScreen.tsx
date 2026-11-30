@@ -54,7 +54,7 @@ import type { CirclePlazaPost, Conversation, PostSignupItem } from '@/types';
 import { reportHandledFailure } from '@/observability/report-failure';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useNavigationLock } from '@/hooks/use-navigation-lock';
-import { RecognitionPickerModal } from '@/features/notifications/components/RecognitionPickerModal';
+import { SignupLikeButton } from '@/features/notifications/components/SignupLikeButton';
 
 export default function PostSignupsScreen() {
   const insets = useSafeAreaInsets();
@@ -76,8 +76,8 @@ export default function PostSignupsScreen() {
   const [recognitionOpen, setRecognitionOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [recognitionPickerOpen, setRecognitionPickerOpen] = useState(false);
-  const [recognitionSubmitting, setRecognitionSubmitting] = useState(false);
+  // 一次只点一个人:等这一下落定(拿到服务端结果)再允许点下一个,名额才不会算错。
+  const [likingUserId, setLikingUserId] = useState<string | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -204,52 +204,46 @@ export default function PostSignupsScreen() {
   const [openingChatFor, setOpeningChatFor] = useState<string | null>(null);
 
   // 已被认可的人数（后端 recognized 字段，刷新后仍准确）。每个帖子总额度 3 人，
-  // 已认可的也计入额度，所以本次还能选的名额是 3 - 已认可数。
+  // 已认可的也计入额度。
   const RECOGNITION_LIMIT = 3;
   const alreadyRecognizedCount = useMemo(
     () => signups.filter((item) => item.recognized).length,
     [signups],
   );
   const remainingSlots = Math.max(0, RECOGNITION_LIMIT - alreadyRecognizedCount);
-  // 名额用尽（已认可满 3 人）时按钮置灰；活动未开放认可由后端 recognitionOpen 控制。
-  const recognitionLocked = remainingSlots === 0;
+  // 活动结束后(后端 recognitionOpen)每行右侧出现大拇指;名额用完后后端会收口,
+  // 已点过的人仍显示实心大拇指。
+  const showLikes = signups.length > 0 && (recognitionOpen || alreadyRecognizedCount > 0);
+  const canLikeMore = recognitionOpen && remainingSlots > 0 && likingUserId === null;
 
-  const submitRecognitions = useCallback(async (recipientIds: string[]) => {
-    if (!postId || recipientIds.length === 0 || recognitionSubmitting) {
-      return;
-    }
-    setRecognitionSubmitting(true);
+  const likeSigner = useCallback(async (signer: PostSignupItem) => {
+    if (!postId || !canLikeMore || signer.recognized) return;
+    setLikingUserId(signer.userId);
     try {
-      const result = await submitPostCollaborationRecognitions(postId, recipientIds);
+      await submitPostCollaborationRecognitions(postId, [signer.userId]);
       if (!mountedRef.current) return;
-      setRecognitionPickerOpen(false);
-      Alert.alert(
-        t('notifications.signupMgmt.recognitionSuccessTitle', {
-          defaultValue: '点赞已送出',
-        }),
-        t('notifications.signupMgmt.recognitionSuccessMessage', {
-          count: result.count,
-          defaultValue: `已给 ${result.count} 位报名者点赞。`,
-        }),
+      setSignups((list) =>
+        list.map((item) => (item.userId === signer.userId ? { ...item, recognized: true } : item)),
       );
-      // 重新拉取，让 recognized 标记成为「已提交」的唯一真相，刷新/重进都不会丢、也无法重复提交。
+      // 重新拉取:recognized / recognitionOpen 以服务端为准(名额用完后后端会关掉认可)。
       void load();
     } catch (error) {
       reportHandledFailure('postSignups', 'submitRecognitions', error);
       if (!mountedRef.current) return;
       Alert.alert(
         t('notifications.signupMgmt.recognitionFailedTitle', {
-          defaultValue: '提交失败',
+          defaultValue: '点赞失败',
         }),
         getApiErrorMessage(
           error,
           t('common.networkError', { defaultValue: '网络错误，请重试' }),
         ),
       );
+      void load();
     } finally {
-      if (mountedRef.current) setRecognitionSubmitting(false);
+      if (mountedRef.current) setLikingUserId(null);
     }
-  }, [postId, recognitionSubmitting, t, load]);
+  }, [postId, canLikeMore, t, load]);
 
   const openChat = useCallback(
     async (signer: PostSignupItem) => {
@@ -358,29 +352,15 @@ export default function PostSignupsScreen() {
             <Text accessibilityRole="header" style={[s.signersHeading, { color: colors.text }]}>
               {t('notifications.signupMgmt.signersTitle')}
             </Text>
-            {/* 认可是单独的入口：后端确认活动已结束、可认可时才出现，点开在弹层里选人。
-                下面的报名列表只做对话入口，不和认可共用。 */}
-            {recognitionOpen && signups.length > 0 ? (
-              <Pressable
-                testID="collaboration-recognition-open"
-                accessibilityRole="button"
-                disabled={recognitionLocked}
-                onPress={() => setRecognitionPickerOpen(true)}
-                style={({ pressed }) => [
-                  s.recognitionButton,
-                  {
-                    backgroundColor: recognitionLocked ? colors.surfaceBorder : colors.primary,
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
+            {showLikes ? (
+              <Text
+                testID="collaboration-recognition-remaining"
+                style={[s.recognitionHint, { color: colors.textSecondary }]}
               >
-                <Ionicons name="ribbon-outline" size={15} color={colors.white} />
-                <Text style={[s.recognitionButtonText, { color: colors.white }]}>
-                  {recognitionLocked
-                    ? t('notifications.signupMgmt.recognitionFull', { defaultValue: '点赞名额已用完' })
-                    : t('notifications.signupMgmt.recognitionSubmit', { defaultValue: '点赞' })}
-                </Text>
-              </Pressable>
+                {recognitionOpen && remainingSlots > 0
+                  ? t('notifications.signupMgmt.recognitionRemaining', { count: remainingSlots })
+                  : t('notifications.signupMgmt.recognitionFull')}
+              </Text>
             ) : null}
           </View>
           </>
@@ -412,13 +392,6 @@ export default function PostSignupsScreen() {
                       numberOfLines={1}
                       style={{ fontSize: 15, fontWeight: '600', color: colors.text, flexShrink: 1 }}
                     />
-                    {item.recognized ? (
-                      <Text style={[s.recognizedTag, { color: colors.iconAccent }]}>
-                        {t('notifications.signupMgmt.recognizedTag', {
-                          defaultValue: '已点赞',
-                        })}
-                      </Text>
-                    ) : null}
                     {displayIcons.length > 0 ? (
                       <View style={s.badgeRow}>
                         <UserIconRow icons={displayIcons} compact compactSize="small" />
@@ -440,6 +413,16 @@ export default function PostSignupsScreen() {
                   {chat?.unreadCount ? <Badge count={chat.unreadCount} /> : null}
                 </View>
               </View>
+              {showLikes ? (
+                <SignupLikeButton
+                  testID={`signup-like-${item.userId}`}
+                  name={item.nickname}
+                  liked={Boolean(item.recognized)}
+                  disabled={!recognitionOpen || remainingSlots === 0}
+                  busy={likingUserId === item.userId}
+                  onPress={() => void likeSigner(item)}
+                />
+              ) : null}
             </Pressable>
           );
         }}
@@ -474,15 +457,6 @@ export default function PostSignupsScreen() {
           </View>
         )}
       />
-      {recognitionPickerOpen ? (
-        <RecognitionPickerModal
-          signups={signups}
-          remainingSlots={remainingSlots}
-          submitting={recognitionSubmitting}
-          onClose={() => setRecognitionPickerOpen(false)}
-          onSubmit={(recipientIds) => void submitRecognitions(recipientIds)}
-        />
-      ) : null}
       {editContent !== null ? (
         <Modal
           animationType="slide"
@@ -542,18 +516,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.sm,
   },
-  recognitionButton: {
-    minHeight: 32,
-    borderRadius: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: Spacing.md,
-  },
-  recognitionButtonText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
+  recognitionHint: { fontSize: 13 },
   body: { flex: 1, gap: 4 },
   // 同消息列表的会话行：上半 名字（左）+ 时间（右），下半 预览（左）+ 未读（右）。
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -562,7 +525,6 @@ const s = StyleSheet.create({
   rowTime: { fontSize: 12 },
   rowPreview: { fontSize: 13, flex: 1 },
   badgeRow: { flexShrink: 0 },
-  recognizedTag: { fontSize: 11, fontWeight: '700' },
   empty: { paddingTop: 80, alignItems: 'center', gap: Spacing.md },
   retryBtn: {
     borderWidth: StyleSheet.hairlineWidth,

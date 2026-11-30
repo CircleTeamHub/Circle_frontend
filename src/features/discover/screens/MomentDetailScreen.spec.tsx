@@ -88,4 +88,6 @@ test('jumping to a target comment waits for the comments to be on the list', asy
   render(<MomentDetailScreen />);
 
   expect(await screen.findByText('第一条评论')).toBeTruthy();
+  // 只给被点名的那条铺底色,其余评论不带。
+  expect(screen.getAllByTestId('moment-comment-highlight')).toHaveLength(1);
 });

@@ -39,7 +39,9 @@ test('moment detail scrolls to and highlights a target comment', () => {
   assert.match(source, /targetCommentId/);
   assert.match(source, /highlightedCommentId/);
   assert.match(source, /scrollToIndex/);
-  assert.match(source, /targetCommentHighlight/);
+  // 整行铺一层淡主色、自己褪掉,不再是贴在评论上的硬色块。
+  assert.match(source, /<CommentHighlight active=\{item\.comment\.id === highlightedCommentId\} \/>/);
+  assert.doesNotMatch(source, /targetCommentHighlight/);
 });
 
 test('chat detail highlights a searched notification message after scrolling', () => {
