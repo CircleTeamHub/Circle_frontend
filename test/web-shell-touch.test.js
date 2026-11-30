@@ -27,3 +27,10 @@ test('text fields and the note editor stay selectable, and mouse users keep text
   // 整份外壳里 user-select: none 只出现在触屏那一段：电脑上要能拖选复制。
   assert.equal(shell.split('user-select: none').length, coarse.split('user-select: none').length);
 });
+
+test('note content opts back into selection: there is no other way to copy text out of a note', () => {
+  const body = fs.readFileSync(path.join(__dirname, '..', 'src/features/notes/components/NoteDocumentBody.tsx'), 'utf8');
+  assert.match(body, /Platform\.select\(\{ web: \{ userSelect: 'text' as const \} \}\)/);
+  assert.match(body, /documentHeader: \{[^}]*\.\.\.webSelectable/);
+  assert.match(body, /\n  row: \{[^}]*\.\.\.webSelectable/);
+});

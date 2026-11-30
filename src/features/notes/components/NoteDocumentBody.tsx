@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { FlatList, Platform, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { NoteBlockRenderer } from '@/features/notes/components/NoteBlockRenderer';
 import { NoteMaterialBadge } from '@/features/notes/components/NoteMaterialBadge';
 import {
@@ -203,17 +203,21 @@ export const NoteDocumentBody = memo(function NoteDocumentBody({
   );
 });
 
+// 网页触屏上整页默认不能选字（public/index.html，长按是呼出菜单）。笔记是给人读和抄的，
+// 标题和正文要保持能长按复制；原生端不受影响。
+const webSelectable = Platform.select({ web: { userSelect: 'text' as const } });
+
 const s = StyleSheet.create({
   list: { flex: 1 },
   virtualizedContent: { paddingHorizontal: Spacing.sm, paddingTop: Spacing.md },
   textInset: { paddingHorizontal: Spacing.sm },
-  documentHeader: { marginBottom: Spacing.md },
+  documentHeader: { marginBottom: Spacing.md, ...webSelectable },
   title: { ...Typography.h1, lineHeight: 32, marginBottom: Spacing.sm },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.sm },
   meta: { ...Typography.caption, fontWeight: '400' },
   groupTag: { paddingHorizontal: Spacing.sm, paddingVertical: 3, borderRadius: Radius.xs },
   groupTagText: { ...Typography.small, fontWeight: '600' },
-  row: { marginBottom: Spacing.sm },
+  row: { marginBottom: Spacing.sm, ...webSelectable },
   bodyText: { ...Typography.bodyRegular, fontSize: 15, lineHeight: 26 },
   emptyHint: { ...Typography.caption, fontWeight: '400' },
   locationRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
