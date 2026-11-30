@@ -941,7 +941,7 @@ function enqueueForegroundBanner(
       i18n.t('assistant.name', { defaultValue: 'AI小助手' })
     : conversation.type === 'TEMP'
       ? conversation.tempChat?.title?.trim() ||
-        i18n.t('tempChats.titlePlaceholder', { defaultValue: '临时聊天' })
+        i18n.t('tempChats.titlePlaceholder', { defaultValue: '坐席聊天' })
       : isGroup
         ? (conversation.myRemark?.trim() || conversation.circle?.name ||
           conversation.name?.trim() ||

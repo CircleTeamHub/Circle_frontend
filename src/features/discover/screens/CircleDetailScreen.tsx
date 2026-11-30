@@ -188,18 +188,6 @@ const s = StyleSheet.create({
     flexShrink: 1,
     textAlign: 'right',
   },
-  // Tags
-  tagsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-    paddingVertical: Spacing.sm,
-  },
-  tagChip: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.full,
-  },
   // Actions
   actionRow: {
     marginTop: Spacing.xl,
@@ -642,8 +630,6 @@ function CircleDetailContent() {
       summaryValue: { color: colors.textSecondary },
       categoryChip: { backgroundColor: colors.primary },
       categoryText: { color: colors.white, ...Typography.caption },
-      tagChip: { backgroundColor: colors.primary },
-      tagText: { color: colors.white, ...Typography.caption },
       avatarEditBadge: { backgroundColor: colors.primary },
       coverEditBadge: { backgroundColor: 'rgba(0,0,0,0.45)' },
       chatBtn: { backgroundColor: colors.primary },
@@ -869,20 +855,6 @@ function CircleDetailContent() {
             </Text>
           </View>
         </View>
-
-        {/* ── 标签 ── */}
-        {circle.tags.length > 0 ? (
-          <View style={s.section}>
-            <Text style={[s.sectionTitle, d.sectionTitle]}>{t('circle.tagsLabel')}</Text>
-            <View style={s.tagsRow}>
-              {circle.tags.map((tag) => (
-                <View key={tag} style={[s.tagChip, d.tagChip]}>
-                  <Text style={d.tagText}>#{tag}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
 
         {/* ── 入圈规则摘要 ── */}
         <View style={s.section}>

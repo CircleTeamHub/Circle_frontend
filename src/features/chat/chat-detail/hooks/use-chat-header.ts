@@ -187,7 +187,15 @@ export function useChatHeader({
       state.typingUntilByConversation[conversationID] ?? 0,
     [conversationID],
   );
-  const typingUntil = useStoreWhileActive(useChatStore, selectTypingUntil, useScreenLive());
+  const screenLive = useScreenLive();
+  const typingUntil = useStoreWhileActive(useChatStore, selectTypingUntil, screenLive);
+  // 群聊副标题带人数(「群聊 · 23人」),数字取会话列表里的在座成员数,拉人/退群跟着刷新。
+  const selectMemberCount = useCallback(
+    (state: { conversations: { id: string; memberCount?: number | null }[] }) =>
+      state.conversations.find((candidate) => candidate.id === conversationID)?.memberCount ?? 0,
+    [conversationID],
+  );
+  const groupMemberCount = useStoreWhileActive(useChatStore, selectMemberCount, screenLive);
   const [typingVisible, setTypingVisible] = useState(false);
   useEffect(() => {
     const remaining = typingUntil - Date.now();
@@ -224,7 +232,12 @@ export function useChatHeader({
             })
           : t('chat.detail.statusTyping', { defaultValue: '对方正在输入…' })
         : conversationType !== 'single'
-          ? t('chat.detail.statusGroup', { defaultValue: '群聊' })
+          ? groupMemberCount > 0
+            ? t('chat.detail.statusGroupWithCount', {
+                count: groupMemberCount,
+                defaultValue: '群聊 · {{count}}人',
+              })
+            : t('chat.detail.statusGroup', { defaultValue: '群聊' })
           : peerPresence.known
             ? peerPresence.label
             : '';

@@ -33,7 +33,7 @@ test('chat detail consumes note batches through the pure task planner', () => {
   // 没有媒体的笔记不许白耗拷贝配额。
   assert.match(pipeline, /sectionsToImport\(options\)/);
   assert.match(pipeline, /sections\.length > 0 && note\.mediaCount > 0/);
-  assert.match(pipeline, /importNoteChatMedia\(note\.id, sections\)/);
+  assert.match(pipeline, /importNoteChatMedia\(\s*note\.id,\s*sections,/);
   // 地址只在详情里:摘要拿不到可用坐标时按需拉一次详情;明确无地址的笔记跳过,
   // 拉取失败必须计入 failures(不许静默变成"什么都没发还零提示")。
   assert.match(pipeline, /resolveSendableNoteLocation\(location\)/);
@@ -71,9 +71,9 @@ test('note chat-media import API posts the section list', () => {
   const pipeline = read('src/features/chat/utils/send-notes-to-conversation.ts');
 
   assert.match(src, /\/note\/\$\{noteId\}\/chat-media/);
-  assert.match(src, /body: \{ sections \}/);
+  assert.match(src, /body: mediaTypes \? \{ sections, mediaTypes \} : \{ sections \}/);
   assert.match(types, /interface NoteChatMediaImportResult \{[\s\S]{0,180}failedCount\?: number/);
-  assert.match(pipeline, /const importedResult = await importNoteChatMedia\(note\.id, sections\)/);
+  assert.match(pipeline, /const importedResult = await importNoteChatMedia\(\s*note\.id,\s*sections,\s*options\.videosOnly \? \['VIDEO'\] : undefined,\s*\)/);
   assert.match(pipeline, /failures \+= importedResult\.failedCount \?\? 0/);
   assert.match(pipeline, /imported = importedResult\.items/);
 });

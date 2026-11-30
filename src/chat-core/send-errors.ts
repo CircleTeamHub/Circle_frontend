@@ -76,7 +76,7 @@ export function getChatSendErrorMessage(
 
   if (error instanceof Error && error.name === 'TempChatUnavailableError') {
     return i18n.t('tempChats.expiredNow', {
-      defaultValue: '该临时聊天已过期。',
+      defaultValue: '该坐席聊天已过期。',
     });
   }
 

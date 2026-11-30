@@ -456,15 +456,6 @@ function PrivacySettingsContent() {
                 onPress: () => setActiveSheet('group-invite-permission'),
                 disabled: controlsDisabled,
               },
-              {
-                id: 'friend-group-direct-join',
-                labelKey: 'settingsDetails.privacy.allowFriendGroupDirectJoin',
-                type: 'toggle',
-                value: currentSettings.allowFriendGroupDirectJoin ?? false,
-                onValueChange: (value) =>
-                  void patchSettings({ allowFriendGroupDirectJoin: value }),
-                disabled: controlsDisabled,
-              },
             ],
           },
         ]}

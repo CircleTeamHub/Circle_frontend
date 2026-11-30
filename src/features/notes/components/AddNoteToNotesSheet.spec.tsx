@@ -69,14 +69,31 @@ test('collect sheet keeps the edited title and sends it on save', () => {
   expect(onConfirm).toHaveBeenCalledWith({ targetNoteGroupId: 'group-1', title: '客户专用标题' });
 });
 
-test('a blank title is left out so the server keeps the full original title', () => {
+test('the original title is prefilled so it can be edited in place', () => {
   const { onConfirm } = renderSheet();
   fireEvent.press(screen.getByText('上海场地'));
   const input = screen.getByLabelText('标题');
-  expect(input.props.value).toBe('');
+  expect(input.props.value).toBe('原始标题');
+  fireEvent.changeText(input, '原始标题·二店');
+  fireEvent.press(screen.getByText('保存'));
+  expect(onConfirm).toHaveBeenCalledWith({ targetNoteGroupId: 'group-1', title: '原始标题·二店' });
+});
+
+test('an untouched or blank title is left out so the server keeps the full original title', () => {
+  const { onConfirm } = renderSheet();
+  fireEvent.press(screen.getByText('上海场地'));
+  fireEvent.press(screen.getByText('保存'));
+  expect(onConfirm).toHaveBeenLastCalledWith({ targetNoteGroupId: 'group-1' });
+  expect(onConfirm.mock.calls[0][0]).not.toHaveProperty('title');
+});
+
+test('clearing the prefilled title also keeps the original', () => {
+  const { onConfirm } = renderSheet();
+  fireEvent.press(screen.getByText('上海场地'));
+  const input = screen.getByLabelText('标题');
+  fireEvent.changeText(input, '');
   expect(input.props.placeholder).toBe('原始标题');
   fireEvent.press(screen.getByText('保存'));
-  expect(onConfirm).toHaveBeenCalledWith({ targetNoteGroupId: 'group-1' });
   expect(onConfirm.mock.calls[0][0]).not.toHaveProperty('title');
 });
 

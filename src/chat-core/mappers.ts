@@ -197,6 +197,42 @@ export function getChatMessagePreview(message: ChatMessageDto | null): string {
 }
 
 /**
+ * 「群备注显示原始名称」开启时群聊的列表名:「备注名(原始群名)」。没设备注、拿不到原名、
+ * 或备注和原名相同时返回 undefined,调用方沿用 mapChatConversationToUI 的名字。
+ */
+export function getGroupRemarkWithOriginalName(dto: ChatConversationDto): string | undefined {
+  if (dto.type !== 'GROUP') return undefined;
+  const remark = dto.myRemark?.trim();
+  const original = dto.circle?.name?.trim() || dto.name?.trim();
+  if (!remark || !original || remark === original) return undefined;
+  return `${remark}(${original})`;
+}
+
+/**
+ * 消息列表里群聊(含临时房)的末条预览带上发送者:「玫瑰刺：今天开吗」。
+ * 自己发的、系统通知、撤回不加 —— 系统通知那句话本身就带人名,撤回只是一个状态。
+ * 名字取发送者在本群的群昵称,没有就用账号昵称。
+ */
+export function getConversationListPreview(
+  dto: ChatConversationDto,
+  selfId: string | null | undefined,
+): string {
+  const preview = getChatMessagePreview(dto.lastMessage);
+  const last = dto.lastMessage;
+  if (!last || !preview || (dto.type !== 'GROUP' && dto.type !== 'TEMP')) return preview;
+  if (last.type === 'system' || last.revokedAt || !last.sender || last.sender.id === selfId) {
+    return preview;
+  }
+  const name = last.sender.alias?.trim() || last.sender.nickname.trim();
+  if (!name) return preview;
+  return i18n.t('messages.previewWithSender', {
+    name,
+    preview,
+    defaultValue: '{{name}}：{{preview}}',
+  });
+}
+
+/**
  * 会话 DTO → 列表项。四种会话类型要分开对待,不能拿 `type !== 'DIRECT'` 一刀切:
  * circle 只在 GROUP 上有值,TEMP / SUPPORT 都是 null。当成圈子群处理的话它们会
  * 拿到空名字空头像、sourceID 退化成 conversation id、混进群聊筛选,
@@ -240,7 +276,7 @@ export function mapChatConversationToUI(dto: ChatConversationDto): Conversation 
     // 不能用列表页标题 tempChats.title(坐席):那是入口名,不是会话名。
     name =
       dto.tempChat?.title.trim() ||
-      i18n.t('tempChats.titlePlaceholder', { defaultValue: '临时聊天' });
+      i18n.t('tempChats.titlePlaceholder', { defaultValue: '坐席聊天' });
     avatarRaw = null;
     sourceID = dto.id;
   }

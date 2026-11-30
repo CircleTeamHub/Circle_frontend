@@ -141,6 +141,10 @@ function NotesContent() {
   const [cachedGroups] = useState(getCachedNoteGroups);
   const [notes, setNotes] = useState<NoteSummary[]>(cachedNotes?.value ?? []);
   const [groups, setGroups] = useState<NoteGroup[]>(cachedGroups?.value ?? []);
+  // 「全部」页标题下的汇总要带已下架数:列表只拉 ACTIVE,下架的另拉一次只取条数。
+  const [unlistedCount, setUnlistedCount] = useState<number | null>(
+    () => getCachedNotes('UNLISTED')?.value.length ?? null,
+  );
   const [activeTab, setActiveTab] = useState<TabId>('all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(!cachedNotes);
@@ -232,6 +236,12 @@ function NotesContent() {
       // 不至于整张列表重渲染;什么都没变时连数组都不换。
       setNotes((current) => reuseUnchanged(current, notesData));
       setGroups((current) => reuseUnchanged(current, groupsData));
+      // 已下架条数只用于汇总行,拉失败不影响列表,不进上面的 Promise.all。
+      fetchNotes({ status: 'UNLISTED' })
+        .then((unlisted) => {
+          if (mountedRef.current && sequence === loadSequenceRef.current) setUnlistedCount(unlisted.length);
+        })
+        .catch((error: unknown) => reportHandledFailure('notes', 'loadUnlistedCount', error));
       // 刷新后清掉已不在列表里的选中项 —— 被删/下架的笔记退出批量目标
       setSelectedIds((prev) =>
         pruneSelection(
@@ -355,6 +365,7 @@ function NotesContent() {
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       // 名片名字也能搜：不记得是哪篇笔记，或者想把挂着同一个群的笔记一次看全时，搜人名 / 群名就行。
+      // 城市和位置(名称 + 地址)也能搜，按地方找店。
       // 摘要里每类名片只带前 3 张（后端 NOTE_CARD_PREVIEW_LIMIT），更多的搜不到。
       // 群管理里绑定的来源群只给了会话 id：群名和我起的群备注从会话列表里取，只在搜的时候读一次，
       // 不订阅会话列表（每来一条消息都会让整页笔记重渲染）。
@@ -366,6 +377,8 @@ function NotesContent() {
         return [
           note.title,
           note.contentPreview,
+          note.city,
+          note.locationLabel,
           ...(note.cardPreview?.contacts ?? []).map((card) => card.name),
           ...(note.cardPreview?.groups ?? []).map((card) => card.name),
           note.collectedFrom?.sender?.name,
@@ -994,7 +1007,16 @@ function NotesContent() {
                   defaultValue: `已选 ${selectedIds.length} 项`,
                 })}
               </Text>
-            ) : loading || loadError ? null : (
+            ) : loading || loadError ? null : activeTab === 'all' && !search.trim() && unlistedCount !== null ? (
+              <Text style={[s.statsText, d.noteCountText]}>
+                {t('notes.statsWithUnlisted', {
+                  groupCount: groups.length,
+                  noteCount: notes.length + unlistedCount,
+                  unlistedCount,
+                  defaultValue: '共 {{groupCount}} 个分组，合计 {{noteCount}} 条笔记，其中 {{unlistedCount}} 条已下架',
+                })}
+              </Text>
+            ) : (
               <Text style={[s.statsText, d.noteCountText]}>
                 {t('notes.noteCount', {
                   count: filteredNotes.length,

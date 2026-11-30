@@ -620,17 +620,6 @@ export const PlazaPostCard: React.FC<PlazaPostCardProps> = ({
       {/* Body */}
       <Text style={d.body}>{post.content}</Text>
 
-      {/* Tags */}
-      {post.tags.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-          {post.tags.map((tag) => (
-            <Text key={tag} style={{ color: colors.iconAccent, ...Typography.caption }}>
-              #{tag}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
       {/* Images */}
       <MomentMedia
         images={post.images}

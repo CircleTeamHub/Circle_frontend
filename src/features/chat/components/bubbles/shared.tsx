@@ -7,6 +7,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme, Spacing, Typography, Radius } from '@/theme';
 import { Avatar } from '@/components/ui/avatar';
@@ -25,6 +26,13 @@ const sAvatar = StyleSheet.create({
   },
   mergedPlaceholder: { width: AVATAR_COLUMN_SIZE },
 });
+/**
+ * 聊天页按会话类型算好的「这一页隐藏头像列」。「隐藏聊天头像」只管私聊(设置文案就是
+ * 「私聊中不显示……」),群聊要靠头像认人,所以聊天页对群聊传 false。没有 Provider 时
+ * (聊天页以外复用气泡的地方)回落到设置项本身。
+ */
+export const HideChatAvatarContext = createContext<boolean | null>(null);
+
 export const CHAT_CARD_STANDARD_WIDTH = 260;
 export const LOCATION_CARD_WIDTH = 248;
 export const CHAT_CARD_PADDING_VERTICAL = 10;
@@ -55,9 +63,10 @@ export const MessageAvatar: React.FC<MessageAvatarProps> = ({
   onPress,
 }) => {
   const { t } = useTranslation();
-  const hideChatAvatar = useAppSettingsStore(
+  const hideChatAvatarSetting = useAppSettingsStore(
     (state) => state.settings.hideChatAvatar,
   );
+  const hideChatAvatar = useContext(HideChatAvatarContext) ?? hideChatAvatarSetting;
   // 两件事，处理方式相反。
   //
   // 「隐藏聊天头像」是把这一列整个去掉，气泡本来就该左移到贴边。

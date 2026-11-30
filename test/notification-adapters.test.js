@@ -247,3 +247,35 @@ test("interactive: auto-ended circle post notification routes to signup manageme
   );
   assert.equal(row.summary, "notifications.summary.CIRCLE_POST_AUTO_ENDED");
 });
+
+test("circle post notifications name the circle the post belongs to", () => {
+  const { mapNotificationToRow } = load(
+    "src/features/notifications/utils/notification-summary.ts",
+  );
+  const tCircle = (key, opts) =>
+    key === "notifications.summary.withPostCircle"
+      ? `「${opts.circle}」${opts.summary}`
+      : key;
+  const base = {
+    id: "n-post",
+    type: "CIRCLE_POST_SIGNUP_CREATED",
+    content: "",
+    read: false,
+    createdAt: "2026-11-29T00:00:00Z",
+    fromUser: { id: "u2", nickname: "B", avatarUrl: null },
+    fromTrace: null,
+    fromReply: null,
+    fromCircle: null,
+  };
+  const named = mapNotificationToRow(
+    { ...base, fromCirclePost: { id: "p1", excerpt: "x", firstImage: null, circleName: "桌游圈" } },
+    tCircle,
+  );
+  assert.equal(named.summary, "「桌游圈」notifications.summary.CIRCLE_POST_SIGNUP_CREATED");
+  // 旧后端不带 circleName:摘要保持原样。
+  const legacy = mapNotificationToRow(
+    { ...base, fromCirclePost: { id: "p1", excerpt: "x", firstImage: null } },
+    tCircle,
+  );
+  assert.equal(legacy.summary, "notifications.summary.CIRCLE_POST_SIGNUP_CREATED");
+});

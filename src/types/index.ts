@@ -662,6 +662,8 @@ export interface NotificationItem {
     id: string;
     excerpt: string;
     firstImage: string | null;
+    /** 帖子所属圈子名(后端新版本才带)。 */
+    circleName?: string | null;
   } | null;
   fromInvitation: { id: string; status: string } | null;
   fromGroupAdmission?: { id: string; status: string } | null;
