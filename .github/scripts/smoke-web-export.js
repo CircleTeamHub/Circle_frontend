@@ -384,11 +384,13 @@ async function checkLoginAndPrefetch(cdp, web) {
       !password.readOnly && password.getBoundingClientRect().height > 0;
   })()`, 'Cold /login did not render a usable password field');
 
+  // 清单的顺序（会话页入口、编辑器、其余从小到大）由 test/web-route-prefetch.test.js 守着；
+  // 这里只要求编辑器在清单里，下面验证它真的被后台取到且没被执行。
   const editor = await evaluate(cdp, `JSON.parse(
     document.getElementById('windnote-web-prefetch-assets').textContent
-  )[0]`);
-  if (!/^\/_expo\/static\/js\/web\/NoteBlockEditor-[a-f0-9]{32}\.js$/.test(editor)) {
-    throw new Error('Export did not list the lazy editor as the first prefetch asset');
+  ).find(asset => asset.includes('/NoteBlockEditor-')) ?? null`);
+  if (!/^\/_expo\/static\/js\/web\/NoteBlockEditor-[a-f0-9]{32}\.js$/.test(editor ?? '')) {
+    throw new Error('Export did not list the lazy editor among the prefetch assets');
   }
   const lowPriorityScripts = 'link[rel="preload"][as="script"][fetchpriority="low"]';
   await sleep(1_750);

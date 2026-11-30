@@ -5,7 +5,9 @@ import { useAuthStore } from '@/stores/authStore';
 
 const EXPORTED_SCRIPT = /^\/_expo\/static\/js\/web\/[\w.+()[\]-]+-[a-f0-9]{32}\.js$/i;
 const INITIAL_DELAY_MS = 1500;
-const NEXT_ASSET_DELAY_MS = 250;
+// 四百多个页面分包每个只有几 KB，一个个排队取要好几分钟，这期间头一回进哪个页面都得现等网络。
+// 三路并发：小包几秒钟取完，又不至于和接口请求抢同一条连接。
+const CONCURRENCY = 3;
 const LOAD_TIMEOUT_MS = 30_000;
 
 function readAssets(): string[] {
@@ -53,16 +55,16 @@ export default function WebRoutePrefetch() {
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
       .connection;
     const canPreload = () => document.visibilityState === 'visible' && !connection?.saveData;
-    let index = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let pendingLink: HTMLLinkElement | undefined;
+    const queue = [...assets];
+    let startTimer: ReturnType<typeof setTimeout> | undefined;
+    const pending = new Map<HTMLLinkElement, { href: string; timer: ReturnType<typeof setTimeout> }>();
 
-    function releasePendingLink(keep: boolean) {
-      if (!pendingLink) return;
-      pendingLink.onload = null;
-      pendingLink.onerror = null;
-      if (!keep) pendingLink.remove();
-      pendingLink = undefined;
+    function release(link: HTMLLinkElement, keep: boolean) {
+      clearTimeout(pending.get(link)?.timer);
+      pending.delete(link);
+      link.onload = null;
+      link.onerror = null;
+      if (!keep) link.remove();
     }
 
     function preloadNext() {
@@ -73,13 +75,12 @@ export default function WebRoutePrefetch() {
       );
       const preloadedHrefs = new Set(Array.from(scriptPreloads, (link) => link.href));
 
-      while (index < assets.length) {
-        const href = assets[index];
+      while (pending.size < CONCURRENCY && queue.length > 0) {
+        const href = queue.shift() as string;
         if (
           preloadedHrefs.has(href) ||
           performance.getEntriesByName(href, 'resource').length > 0
         ) {
-          index++;
           continue;
         }
 
@@ -88,34 +89,31 @@ export default function WebRoutePrefetch() {
         link.as = 'script';
         link.href = href;
         link.setAttribute('fetchpriority', 'low');
-        pendingLink = link;
 
-        function finish(loaded: boolean) {
-          clearTimeout(timer);
-          releasePendingLink(loaded);
-          index++;
-          if (index < assets.length && canPreload()) {
-            timer = setTimeout(preloadNext, NEXT_ASSET_DELAY_MS);
-          }
-        }
+        const finish = (loaded: boolean) => {
+          release(link, loaded);
+          preloadNext();
+        };
 
         link.onload = () => finish(true);
         link.onerror = () => finish(false);
-        timer = setTimeout(() => finish(false), LOAD_TIMEOUT_MS);
+        pending.set(link, { href, timer: setTimeout(() => finish(false), LOAD_TIMEOUT_MS) });
         document.head.append(link);
-        return;
       }
     }
 
     function stop() {
-      clearTimeout(timer);
-      releasePendingLink(false);
+      clearTimeout(startTimer);
+      // 没取完的放回队首，回到前台接着取。
+      const unfinished = [...pending.entries()];
+      for (const [link] of unfinished) release(link, false);
+      queue.unshift(...unfinished.map(([, entry]) => entry.href));
     }
 
     function updateVisibility() {
       stop();
-      if (index < assets.length && canPreload()) {
-        timer = setTimeout(preloadNext, INITIAL_DELAY_MS);
+      if (queue.length > 0 && canPreload()) {
+        startTimer = setTimeout(preloadNext, INITIAL_DELAY_MS);
       }
     }
 

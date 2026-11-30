@@ -6,6 +6,8 @@ import WebRoutePrefetch from './WebRoutePrefetch.web';
 const first = '/_expo/static/js/web/Notes-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.js';
 const second = '/_expo/static/js/web/Media-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.js';
 const third = '/_expo/static/js/web/+not-found-cccccccccccccccccccccccccccccccc.js';
+const fourth = '/_expo/static/js/web/wallet-dddddddddddddddddddddddddddddddd.js';
+const fifth = '/_expo/static/js/web/qr-code-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.js';
 const origin = 'https://example.test';
 
 const mockAuth = {
@@ -136,6 +138,8 @@ afterEach(() => {
   originals.clear();
 });
 
+const hrefs = () => links.map(({ href }) => href);
+
 test.each([
   ['isAuthenticated', false],
   ['isLoading', true],
@@ -152,25 +156,28 @@ test.each([
   jest.advanceTimersByTime(1499);
   expect(createElement).not.toHaveBeenCalled();
   jest.advanceTimersByTime(1);
-  expect(links.map(({ href }) => href)).toEqual([origin + first]);
+  expect(hrefs()).toEqual([origin + first, origin + second, origin + third]);
 });
 
-test('preloads classic scripts serially with low priority after home commits', () => {
+test('preloads classic scripts three at a time with low priority after home commits', () => {
+  metadata = JSON.stringify([first, second, third, fourth, fifth]);
   render(display());
   jest.advanceTimersByTime(1499);
   expect(createElement).not.toHaveBeenCalled();
   jest.advanceTimersByTime(1);
-  expect(createElement.mock.calls).toEqual([['link']]);
-  expect(links[0]).toMatchObject({ rel: 'preload', as: 'script', href: origin + first });
-  expect(links[0].setAttribute).toHaveBeenCalledWith('fetchpriority', 'low');
+  expect(hrefs()).toEqual([origin + first, origin + second, origin + third]);
+  for (const link of links) {
+    expect(link).toMatchObject({ rel: 'preload', as: 'script' });
+    expect(link.setAttribute).toHaveBeenCalledWith('fetchpriority', 'low');
+  }
 
+  // 没有哪个取完之前不再多开：始终最多三路。
   jest.advanceTimersByTime(5000);
-  expect(links).toHaveLength(1);
+  expect(links).toHaveLength(3);
+  links[1].onload?.();
+  expect(hrefs()).toEqual([origin + first, origin + second, origin + third, origin + fourth]);
   links[0].onload?.();
-  jest.advanceTimersByTime(249);
-  expect(links).toHaveLength(1);
-  jest.advanceTimersByTime(1);
-  expect(links.map(({ href }) => href)).toEqual([origin + first, origin + second]);
+  expect(hrefs()).toEqual([origin + first, origin + second, origin + third, origin + fourth, origin + fifth]);
 });
 
 test('skips invalid paths, duplicate entries, completed links and existing resource entries', () => {
@@ -178,7 +185,7 @@ test('skips invalid paths, duplicate entries, completed links and existing resou
   resources = [origin + second];
   metadata = JSON.stringify([first, second, first, 'https://other.test' + third, '/other.js', third]);
   jest.advanceTimersByTime(1500);
-  expect(links.map(({ href }) => href)).toEqual([origin + first]);
+  expect(hrefs()).toEqual([origin + first, origin + third]);
   links[0].onload?.();
 
   mockFocused = false;
@@ -186,52 +193,54 @@ test('skips invalid paths, duplicate entries, completed links and existing resou
   mockFocused = true;
   home.rerender(display());
   jest.advanceTimersByTime(1500);
-  expect(links.map(({ href }) => href)).toEqual([origin + first, origin + third]);
+  expect(hrefs()).toEqual([origin + first, origin + third]);
 });
 
-test('advances after a preload error and after a 30-second timeout', () => {
+test('moves on after a preload error and after a 30-second timeout', () => {
+  metadata = JSON.stringify([first, second, third, fourth, fifth]);
   render(display());
   jest.advanceTimersByTime(1500);
   const errored = links[0];
-  errored?.onerror?.();
-  expect(errored?.onload).toBeNull();
-  expect(links).toHaveLength(0);
-  jest.advanceTimersByTime(250);
-  expect(links.map(({ href }) => href)).toEqual([origin + second]);
-  const stalled = links[0];
-  jest.advanceTimersByTime(29999);
-  expect(links).toEqual([stalled]);
+  jest.advanceTimersByTime(1000);
+  errored.onerror?.();
+  expect(errored.onload).toBeNull();
+  expect(hrefs()).toEqual([origin + second, origin + third, origin + fourth]);
+
+  const stalled = [...links];
+  jest.advanceTimersByTime(28999);
+  expect(links).toEqual(stalled);
   jest.advanceTimersByTime(1);
-  expect(stalled.onerror).toBeNull();
-  expect(links).toHaveLength(0);
-  jest.advanceTimersByTime(250);
-  expect(links.map(({ href }) => href)).toEqual([origin + third]);
+  // 第一批里剩下的两个满 30 秒超时，让出的位置给 fifth；fourth 晚开了 1 秒，还没到点。
+  expect(stalled[0].onerror).toBeNull();
+  expect(stalled[1].onerror).toBeNull();
+  expect(hrefs()).toEqual([origin + fourth, origin + fifth]);
 });
 
-test('pauses while hidden and resumes completed work when visible', () => {
+test('pauses while hidden and picks the unfinished ones up again when visible', () => {
+  metadata = JSON.stringify([first, second, third, fourth]);
   changeVisibility('hidden');
   render(display());
   jest.advanceTimersByTime(5000);
   expect(createElement).not.toHaveBeenCalled();
   changeVisibility('visible');
   jest.advanceTimersByTime(1500);
-  expect(links.map(({ href }) => href)).toEqual([origin + first]);
+  expect(hrefs()).toEqual([origin + first, origin + second, origin + third]);
   links[0].onload?.();
-  jest.advanceTimersByTime(250);
-  const unfinished = links[1];
+  const unfinished = links.slice(1);
   changeVisibility('hidden');
-  expect(unfinished.onerror).toBeNull();
-  expect(links.map(({ href }) => href)).toEqual([origin + first]);
+  for (const link of unfinished) expect(link.onerror).toBeNull();
+  expect(hrefs()).toEqual([origin + first]);
   jest.advanceTimersByTime(35000);
   changeVisibility('visible');
   jest.advanceTimersByTime(1500);
-  expect(links.map(({ href }) => href)).toEqual([origin + first, origin + second]);
+  expect(hrefs()).toEqual([origin + first, origin + second, origin + third, origin + fourth]);
 });
 
-test.each(['logout', 'blur', 'unmount'])('stops the unfinished preload on %s', (event) => {
+test.each(['logout', 'blur', 'unmount'])('stops the unfinished preloads on %s', (event) => {
   const home = render(display());
   jest.advanceTimersByTime(1500);
-  const unfinished = links[0];
+  const unfinished = [...links];
+  expect(unfinished).toHaveLength(3);
   if (event === 'unmount') {
     home.unmount();
   } else {
@@ -239,13 +248,15 @@ test.each(['logout', 'blur', 'unmount'])('stops the unfinished preload on %s', (
     mockFocused = event !== 'blur';
     home.rerender(display());
   }
-  expect(unfinished?.onload).toBeNull();
-  expect(unfinished?.onerror).toBeNull();
+  for (const link of unfinished) {
+    expect(link.onload).toBeNull();
+    expect(link.onerror).toBeNull();
+  }
   expect(links).toHaveLength(0);
   changeVisibility('hidden');
   changeVisibility('visible');
   jest.advanceTimersByTime(35000);
-  expect(createElement).toHaveBeenCalledTimes(1);
+  expect(createElement).toHaveBeenCalledTimes(3);
 });
 
 test.each(['save data', 'missing metadata', 'malformed metadata'])('does no work with %s', (condition) => {
@@ -267,10 +278,9 @@ test('uses one DOM query when refocusing after hundreds of completed preloads', 
   const home = render(display());
   jest.advanceTimersByTime(1500);
   for (const asset of assets) {
-    const link = links[links.length - 1];
-    expect(link.href).toBe(origin + asset);
-    link.onload?.();
-    jest.advanceTimersByTime(250);
+    const link = links.find(({ href }) => href === origin + asset);
+    expect(link).toBeDefined();
+    link?.onload?.();
   }
   mockFocused = false;
   home.rerender(display());

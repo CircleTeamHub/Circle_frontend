@@ -48,7 +48,7 @@ function SlowContent(): React.ReactElement {
 /** 冷启动的第一个页面不计，先用一个页面占掉它。 */
 async function startUp(): Promise<void> {
   const startup = await renderAsync(
-    probeScreenLayout({ route: { name: 'index' }, navigation: navigationIn('/(tabs)/messages'), children: <Text>home</Text> }),
+    probeScreenLayout({ route: { name: 'index', key: 'index' }, navigation: navigationIn('/(tabs)/messages'), children: <Text>home</Text> }),
   );
   await startup.unmountAsync();
 }
@@ -63,7 +63,7 @@ beforeEach(() => {
 });
 
 test('the first page of a cold start is startup cost, not a slow page', async () => {
-  await renderAsync(probeScreenLayout({ route: { name: 'index' }, navigation: navigationIn('/(tabs)/messages'), children: <SlowContent /> }));
+  await renderAsync(probeScreenLayout({ route: { name: 'index', key: 'index' }, navigation: navigationIn('/(tabs)/messages'), children: <SlowContent /> }));
 
   expect(mockRecordMetric).not.toHaveBeenCalled();
   expect(mockReportHandledFailure).not.toHaveBeenCalled();
@@ -73,11 +73,11 @@ test('Web measures the loaded page rather than the empty async route shell', asy
   const platform = Platform.OS;
   Platform.OS = 'web';
   try {
-    const home = await renderAsync(probeScreenLayout({ route: { name: 'index' }, navigation: navigationIn('/(tabs)/messages'), children: <Text>home</Text> }));
+    const home = await renderAsync(probeScreenLayout({ route: { name: 'index', key: 'index' }, navigation: navigationIn('/(tabs)/messages'), children: <Text>home</Text> }));
     act(() => mockCommitWebContent());
     await home.unmountAsync();
     mockNow = 100;
-    const page = await renderAsync(probeScreenLayout({ route: { name: 'notes/edit' }, navigation: navigationIn('/(tabs)/profile'), children: null }));
+    const page = await renderAsync(probeScreenLayout({ route: { name: 'notes/edit', key: 'notes/edit' }, navigation: navigationIn('/(tabs)/profile'), children: null }));
     expect(mockRecordMetric).not.toHaveBeenCalled();
     mockNow += SLOW_SCREEN_MS + 200;
     act(() => mockCommitWebContent());
@@ -101,7 +101,7 @@ test('the standalone web watchdog is stopped only after a page commits', async (
   target.__WINDNOTE_WEB_STARTUP__ = { ready, sentryReady: jest.fn() };
   try {
     expect(ready).not.toHaveBeenCalled();
-    const page = await renderAsync(probeScreenLayout({ route: { name: 'login' }, navigation: navigationIn('/(auth)'), children: <Text>login</Text> }));
+    const page = await renderAsync(probeScreenLayout({ route: { name: 'login', key: 'login' }, navigation: navigationIn('/(auth)'), children: <Text>login</Text> }));
     expect(ready).toHaveBeenCalledTimes(1);
     await page.unmountAsync();
   } finally {
@@ -112,7 +112,7 @@ test('the standalone web watchdog is stopped only after a page commits', async (
 test('a page whose first commit takes over a second is recorded and reported by stack and route template', async () => {
   await startUp();
   await renderAsync(
-    probeScreenLayout({ route: { name: 'circle/[id]' }, navigation: navigationIn('/(tabs)/explore'), children: <SlowContent /> }),
+    probeScreenLayout({ route: { name: 'circle/[id]', key: 'circle/[id]' }, navigation: navigationIn('/(tabs)/explore'), children: <SlowContent /> }),
   );
 
   expect(mockRecordMetric).toHaveBeenCalledWith('screen.first_commit.duration', SLOW_SCREEN_MS + 200);
@@ -127,7 +127,7 @@ test('a page whose first commit takes over a second is recorded and reported by 
 test('every tab has a home page called index; each one is its own page (REACT-NATIVE-D2 only said "index")', async () => {
   await startUp();
   for (const stack of ['/(tabs)/explore', '/(tabs)/profile']) {
-    await renderAsync(probeScreenLayout({ route: { name: 'index' }, navigation: navigationIn(stack), children: <SlowContent /> }));
+    await renderAsync(probeScreenLayout({ route: { name: 'index', key: 'index' }, navigation: navigationIn(stack), children: <SlowContent /> }));
   }
 
   expect(mockReportHandledFailure.mock.calls.map(([, , , context]) => context.page)).toEqual([
@@ -148,18 +148,18 @@ test('a render that straddles a trip to the background is not timed', async () =
     emitAppState('active');
     return <Text>late</Text>;
   }
-  await renderAsync(probeScreenLayout({ route: { name: 'index' }, navigation: navigationIn('/(tabs)/explore'), children: <SuspendedMidRender /> }));
+  await renderAsync(probeScreenLayout({ route: { name: 'index', key: 'index' }, navigation: navigationIn('/(tabs)/explore'), children: <SuspendedMidRender /> }));
   expect(mockRecordMetric).not.toHaveBeenCalled();
 
   // 渲染开始之前的那次后台不算：照常计时。
-  await renderAsync(probeScreenLayout({ route: { name: 'note-ranking' }, navigation: navigationIn('/(tabs)/explore'), children: <SlowContent /> }));
+  await renderAsync(probeScreenLayout({ route: { name: 'note-ranking', key: 'note-ranking' }, navigation: navigationIn('/(tabs)/explore'), children: <SlowContent /> }));
   expect(mockRecordMetric).toHaveBeenCalledWith('screen.first_commit.duration', SLOW_SCREEN_MS + 200);
 });
 
 test('a page hidden by Suspense and shown again is not timed again (REACT-NATIVE-D2)', async () => {
   const navigation = navigationIn('/(tabs)/explore');
   const page = (name: string, hidden: boolean) => (
-    <Freeze freeze={hidden}>{probeScreenLayout({ route: { name }, navigation, children: <Text>{name}</Text> })}</Freeze>
+    <Freeze freeze={hidden}>{probeScreenLayout({ route: { name, key: name }, navigation, children: <Text>{name}</Text> })}</Freeze>
   );
   // 重新显示时 React 会重跑 layout effect；冷启动的第一个页面也不能补量（量的会是「冷启动到现在」）。
   const startup = await renderAsync(page('home', false));

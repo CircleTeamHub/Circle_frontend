@@ -2,6 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadTsModule } = require('./helpers/load-ts-module');
 
+// 和 userAppearanceStore.ts 里的合并窗口一致。
+const BATCH_DELAY_MS = 250;
+
 function deferred() {
   let resolve;
   let reject;
@@ -135,13 +138,33 @@ test('appearance store batches and deduplicates IDs behind the debounce', async 
   store.requestUserAppearance('bob');
   assert.equal(calls.length, 0);
 
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['alice', 'bob']]);
   assert.equal(
     store.useUserAppearanceStore.getState().appearances.alice.vipLevel,
     1,
   );
+});
+
+// 快速滑动列表时每几帧就有一批新行挂载。窗口只有 60ms 的话，连滑两秒就是三十来个请求，
+// 正好用完后端 /user/appearances 每分钟 30 次的额度，之后这批人的头像框要等巡检才补上。
+test('rows mounting across a fast scroll share one request per batch window', async () => {
+  const calls = [];
+  const store = loadStore(async (ids) => {
+    calls.push(ids);
+    return {};
+  });
+
+  store.requestUserAppearance('alice');
+  await store.advance(100);
+  store.requestUserAppearance('bob');
+  await store.advance(100);
+  store.requestUserAppearance('carol');
+  assert.equal(calls.length, 0);
+
+  await store.advance(BATCH_DELAY_MS - 200);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['alice', 'bob', 'carol']]);
 });
 
 test('useUserAppearance trims once for both its subscription and request key', async () => {
@@ -162,7 +185,7 @@ test('useUserAppearance trims once for both its subscription and request key', a
   });
 
   assert.equal(store.useUserAppearance(' alice '), undefined);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['alice']]);
   assert.equal(store.useUserAppearance(' alice ')?.avatarFrame?.id, 'frame-1');
@@ -178,7 +201,7 @@ test('appearance store never sends more than 200 IDs in one request', async () =
   for (let index = 0; index < 405; index += 1) {
     store.requestUserAppearance(`user-${index}`);
   }
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.deepEqual(
     calls.map((ids) => ids.length),
@@ -208,14 +231,14 @@ test('appearance cache honors TTL and authoritative omission downgrades to vip0/
   });
 
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   assert.equal(calls.length, 1, 'fresh cache should not refetch');
 
   await store.advance(5 * 60 * 1000);
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(calls.length, 2);
   assert.deepEqual(
@@ -243,11 +266,11 @@ test('a malformed appearance entry retains only its own cache while valid siblin
 
   store.requestUserAppearance('alice');
   store.requestUserAppearance('bob');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   await store.advance(5 * 60 * 1000);
   store.requestUserAppearance('alice');
   store.requestUserAppearance('bob');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   const state = store.useUserAppearanceStore.getState();
   assert.equal(state.appearances.alice.vipLevel, 4);
@@ -269,17 +292,17 @@ test('a rejected batch retains cached appearance and retries without remounting'
   });
 
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   await store.advance(5 * 60 * 1000);
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(
     store.useUserAppearanceStore.getState().appearances.alice.vipLevel,
     3,
   );
   await store.advance(3000);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(calls.length, 3);
   assert.equal(
@@ -303,11 +326,11 @@ test('a typed malformed batch retains cache, avoids an immediate loop, then reco
   });
 
   store.useUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   await store.advance(5 * 60 * 1000);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   await store.advance(60 * 1000);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(calls.length, 2);
   assert.equal(
@@ -316,7 +339,7 @@ test('a typed malformed batch retains cache, avoids an immediate loop, then reco
   );
 
   await store.advance(4 * 60 * 1000);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(calls.length, 3);
   assert.equal(
@@ -335,10 +358,10 @@ test('appearance store drops a superseded in-flight response', async () => {
   });
 
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   store.invalidateUserAppearances();
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   newResponse.resolve({ alice: { vipLevel: 4, avatarFrame: null } });
   await store.advance(0);
@@ -365,7 +388,7 @@ test('equip reconciliation keeps its authoritative frame when an older batch res
   };
 
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   store.reconcileUserAppearance('alice', equippedAppearance);
 
   oldResponse.resolve({
@@ -383,7 +406,7 @@ test('equip reconciliation keeps its authoritative frame when an older batch res
   );
 
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   assert.equal(
     store.useUserAppearanceStore.getState().appearances.alice.avatarFrame.id,
     'admin-frame',
@@ -400,20 +423,20 @@ test('rapid AppState flapping coalesces a mounted in-flight request', async () =
   });
 
   store.useUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   store.background();
   await store.advance(1000);
   store.foreground();
   store.background();
   await store.advance(1000);
   store.foreground();
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(calls.length, 1);
 
   response.resolve({ alice: { vipLevel: 4, avatarFrame: null } });
   await store.advance(0);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(calls.length, 1);
   assert.equal(
@@ -432,11 +455,11 @@ test('a real background queues exactly one refresh behind a pre-background in-fl
   });
 
   store.useUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   store.background();
   await store.advance(30_000);
   store.foreground();
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['alice']]);
 
@@ -452,7 +475,7 @@ test('a real background queues exactly one refresh behind a pre-background in-fl
     },
   });
   await store.advance(0);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['alice'], ['alice']]);
   assert.equal(
@@ -465,7 +488,7 @@ test('a real background queues exactly one refresh behind a pre-background in-fl
     alice: { vipLevel: 2, avatarFrame: null },
   });
   await store.advance(0);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['alice'], ['alice']]);
   assert.equal(
@@ -486,7 +509,7 @@ test('foreground refresh clears freshness but keeps visible cache until refresh 
   });
 
   store.useUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   store.background();
   await store.advance(5 * 60 * 1000);
   store.foreground();
@@ -494,7 +517,7 @@ test('foreground refresh clears freshness but keeps visible cache until refresh 
     store.useUserAppearanceStore.getState().appearances.alice.vipLevel,
     2,
   );
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(calls.length, 2);
   assert.equal(
@@ -525,7 +548,7 @@ test('a real sub-TTL background refreshes a mounted frame and applies authoritat
   });
 
   store.useUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   store.background();
   await store.advance(30_000);
   store.foreground();
@@ -536,7 +559,7 @@ test('a real sub-TTL background refreshes a mounted frame and applies authoritat
     'visible cache should remain until the foreground request resolves',
   );
 
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['alice'], ['alice']]);
   assert.equal(
@@ -553,11 +576,11 @@ test('a rapid background/foreground cycle within TTL does not refetch', async ()
   });
 
   store.useUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   store.background();
   await store.advance(1000);
   store.foreground();
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(calls.length, 1);
 });
@@ -574,9 +597,9 @@ test('one mounted sweep refreshes continuously mounted users after TTL', async (
   });
 
   store.useUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   await store.advance(5 * 60 * 1000);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(calls.length, 2);
   assert.equal(
@@ -601,10 +624,10 @@ test('identical authoritative data preserves the Zustand state reference', async
   const store = loadStore(async () => response);
 
   store.useUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   const firstState = store.useUserAppearanceStore.getState();
   await store.advance(5 * 60 * 1000);
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
 
   assert.equal(store.timerCount(), 1);
   assert.equal(
@@ -627,7 +650,7 @@ test('reset cancels pending retries and prevents cross-account in-flight writes'
   });
 
   store.requestUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   store.invalidateUserAppearances();
   inFlight.resolve({ alice: { vipLevel: 4, avatarFrame: null } });
   await store.advance(0);
@@ -649,7 +672,7 @@ test('the mounted sweep stops in the background and resumes in the foreground', 
     Object.fromEntries(ids.map((id) => [id, { vipLevel: 1, avatarFrame: null }])),
   );
   store.useUserAppearance('alice');
-  await store.advance(60);
+  await store.advance(BATCH_DELAY_MS);
   assert.equal(store.timerCount(), 1);
 
   store.background();

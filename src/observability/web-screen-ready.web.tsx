@@ -1,7 +1,14 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { markWebStartupStage } from './web-startup';
 
-export default function WebScreenReady({ children, onReady }: { children: ReactNode; onReady?: () => void }) {
+interface Props {
+  children: ReactNode;
+  onReady?: () => void;
+  /** 内容出现算不算「启动完成」。分组外壳里有 tab 栏这类常驻界面，它们有字不等于页面出来了。 */
+  startup?: boolean;
+}
+
+export default function WebScreenReady({ children, onReady, startup = true }: Props) {
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = root.current;
@@ -14,12 +21,12 @@ export default function WebScreenReady({ children, onReady }: { children: ReactN
       if (ready || (!node?.textContent?.trim() && !node?.querySelector('input,textarea,img,canvas,svg,[role="progressbar"]'))) return;
       ready = true;
       observer.disconnect();
-      markWebStartupStage('page');
+      if (startup) markWebStartupStage('page');
       onReady?.();
     }
     observer.observe(node, { childList: true, subtree: true, characterData: true });
     check();
     return () => observer.disconnect();
-  }, [onReady]);
+  }, [onReady, startup]);
   return <div ref={root} style={{ display: 'contents' }}>{children}</div>;
 }
