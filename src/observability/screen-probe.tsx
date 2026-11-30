@@ -15,7 +15,8 @@ import { diagnosticNow } from './http-diagnostics';
 import { recordMetric } from './metrics';
 import { reportHandledFailure, toStableCode } from './report-failure';
 import { markWebStartupStage } from './web-startup';
-import WebScreenReady from './web-screen-ready';
+import { ScreenTransition } from '@/components/app/screen-transition';
+import type { ScreenTransitionOptions } from '@/types/screen-transition';
 
 export const SLOW_SCREEN_MS = 1000;
 const REPORT_COOLDOWN_MS = 10 * 60_000;
@@ -50,8 +51,9 @@ type NavigationLike = {
 };
 
 type LayoutProps = {
-  route: { name: string };
+  route: { name: string; key: string };
   navigation: NavigationLike;
+  options?: ScreenTransitionOptions;
   children: ReactNode;
 };
 
@@ -61,7 +63,7 @@ function pageName(navigation: NavigationLike, routeName: string): string {
   return stack ? `${stack}/${routeName}` : routeName;
 }
 
-const ScreenProbe: React.FC<LayoutProps> = ({ route, navigation, children }) => {
+const ScreenProbe: React.FC<LayoutProps> = ({ route, navigation, options, children }) => {
   const [renderStartedAt] = useState(diagnosticNow);
   // 靠这个 ref 保证只量一次，`[]` 保证不了：页面被 Suspense 藏起再显示时（如冻结后解冻），
   // React 会重跑 layout effect，量出来的是「首渲到重新显示」整段（REACT-NATIVE-D2 的 26 秒）。
@@ -93,7 +95,11 @@ const ScreenProbe: React.FC<LayoutProps> = ({ route, navigation, children }) => 
     if (Platform.OS !== 'web') measureFirstCommit();
   }, [measureFirstCommit]);
 
-  return <WebScreenReady onReady={measureFirstCommit}>{children}</WebScreenReady>;
+  return (
+    <ScreenTransition route={route} options={options} onReady={measureFirstCommit}>
+      {children}
+    </ScreenTransition>
+  );
 };
 
 /** 叶子栈的 screenLayout：量每个页面的首次渲染。 */
@@ -101,9 +107,16 @@ export function probeScreenLayout(props: LayoutProps): React.ReactElement {
   return <ScreenProbe {...props} />;
 }
 
-/** Root groups have their own leaf probes; the root index is only a startup redirect. */
+/**
+ * Root groups have their own leaf probes; the root index is only a startup redirect.
+ * 分组整体被推入 / 重新露出时（从 tab 页进 (chat)、(social) 再退回来）也要有切换动效，
+ * 组里的第一页是栈底，自己不会播。
+ */
 export function probeRootScreenLayout(props: LayoutProps): React.ReactElement {
-  if (props.route.name === 'index' || props.route.name.startsWith('(')) return <>{props.children}</>;
+  if (props.route.name === 'index') return <>{props.children}</>;
+  if (props.route.name.startsWith('(')) {
+    return <ScreenTransition route={props.route} options={props.options}>{props.children}</ScreenTransition>;
+  }
   return probeScreenLayout(props);
 }
 
