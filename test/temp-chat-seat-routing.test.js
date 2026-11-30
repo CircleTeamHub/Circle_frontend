@@ -18,8 +18,8 @@ test('seat management entry points route to the temp chat list screen', () => {
   assert.match(contactsSource, /id === 'seats'[\s\S]{0,120}router\.push\('\/\(tabs\)\/contacts\/seats'\)/);
 });
 
-// 入口与列表页叫「坐席」,消息页右上角菜单叫「坐席管理」;单个房间仍叫「临时聊天」。
-// 临时聊天是 TEMP 会话,不是群聊 —— 入口文案里不能再出现「群聊」。
+// 入口与列表页叫「坐席」,消息页右上角菜单叫「坐席管理」;单个房间叫「坐席聊天」(原「临时聊天」,
+// 11.16 测试清单要求改名)。坐席聊天是 TEMP 会话,不是群聊 —— 入口文案里不能再出现「群聊」。
 test('the app presents temp chats as seats, never as group chats', () => {
   const zh = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), 'src/i18n/locales/zh.json'), 'utf8'),
@@ -30,6 +30,8 @@ test('the app presents temp chats as seats, never as group chats', () => {
   assert.equal(zh.tempChats.title, '坐席');
   assert.equal(zh.tempChats.refresh, '刷新坐席列表');
   assert.doesNotMatch(JSON.stringify(zh.tempChats), /群聊/);
+  assert.equal(zh.tempChats.titlePlaceholder, '坐席聊天');
+  assert.doesNotMatch(JSON.stringify(zh.tempChats), /临时聊天/);
 });
 
 test('temp chat list routes exist and share the same screen implementation', () => {

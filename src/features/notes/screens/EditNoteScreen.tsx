@@ -1861,23 +1861,38 @@ export default function EditNoteScreen() {
             }),
           );
         }
+        const violations = new Set<string>();
         const acceptedAssets = selectedAssets.filter((asset) => {
-          const isVideo = kind === 'video';
-          return !isVideo || !getNoteVideoUploadPolicyViolation({
+          if (kind !== 'video') return true;
+          const violation = getNoteVideoUploadPolicyViolation({
             fileSize: asset.fileSize,
             duration: asset.duration,
           });
+          if (violation) violations.add(violation);
+          return !violation;
         });
         const rejectedAssets = selectedAssets.filter((asset) => !acceptedAssets.includes(asset));
         const rejectedCount = rejectedAssets.length;
         pickerPreviewDisposerRef.current.disposeAssets(rejectedAssets);
         if (rejectedCount) {
+          // 说清是哪条规则挡住的:只写「不符合要求」用户不知道该换什么视频。
+          const reasons = [
+            violations.has('size')
+              ? t('notes.editor.videoTooLargeMessage', { defaultValue: '请选择 100MB 以内的视频' })
+              : null,
+            violations.has('duration')
+              ? t('notes.editor.videoTooLongMessage', { defaultValue: '请选择 10 分钟以内的视频' })
+              : null,
+          ].filter((reason): reason is string => reason !== null);
           Alert.alert(
             t('notes.editor.videoRejectedTitle', { defaultValue: '视频无法上传' }),
-            t('notes.editor.videosRejectedMessage', {
-              defaultValue: '已跳过 {{count}} 个不符合要求的视频',
-              count: rejectedCount,
-            }),
+            [
+              t('notes.editor.videosRejectedMessage', {
+                defaultValue: '已跳过 {{count}} 个不符合要求的视频',
+                count: rejectedCount,
+              }),
+              ...reasons,
+            ].join('\n'),
           );
         }
 

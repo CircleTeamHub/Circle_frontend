@@ -9,9 +9,14 @@ const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 test('group chat bubbles show sender name (remark first) above received messages', () => {
   const screen = readChatDetailSource();
 
-  // 名字标签：仅群聊 + 接收消息（senderID 只在接收消息上存在）。
+  // 名字标签：仅群聊。接收消息靠 senderID;自己发的消息(没有 senderID)也带名字行,
+  // 取自己的群昵称和群主/管理员身份(11.16 测试清单:群主看不到自己是群主)。
   assert.match(screen, /withGroupSenderLabel/);
-  assert.match(screen, /if \(!isGroupChat \|\| !message\.senderID\)/);
+  assert.match(screen, /if \(!isGroupChat\) return node;/);
+  assert.match(screen, /if \(!message\.senderID\) return node;/);
+  assert.match(screen, /groupMemberNames\[currentUserID\] \|\| selfName/);
+  assert.match(screen, /groupManagerRoles\[currentUserID\]/);
+  assert.match(screen, /s\.senderLabelRowOutgoing/);
   // 显示名优先级：本地备注 > 群成员权威昵称 > 消息昵称 > 会话标题。
   // 群成员昵称排在消息自带 senderNickname 之前——后者可能为空而回落成原始 hex id。
   assert.match(

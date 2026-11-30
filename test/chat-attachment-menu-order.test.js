@@ -127,3 +127,19 @@ test('photo editor supports a movable free-form crop frame with four resize hand
   assert.match(freeCropperSource, /moveDisplayCrop/);
   assert.match(freeCropperSource, /mapDisplayCropToPhotoPixels/);
 });
+
+test('group chats drop the call and transfer entries from the attachment panel', () => {
+  const constants = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/chat/chat-detail/constants.ts'),
+    'utf8',
+  );
+  const panel = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/chat/chat-detail/components/AttachmentPanel.tsx'),
+    'utf8',
+  );
+  assert.match(constants, /GROUP_HIDDEN_ATTACHMENTS: ReadonlySet<AttachmentId> = new Set\(\['voice-call', 'transfer'\]\)/);
+  assert.match(constants, /export const GROUP_ATTACHMENT_PAGES = paginateAttachments\(/);
+  assert.match(panel, /const pages = isGroupChat \? GROUP_ATTACHMENT_PAGES : ATTACHMENT_PAGES;/);
+  assert.doesNotMatch(panel.slice(panel.indexOf('const pages =')), /ATTACHMENT_PAGES\.(map|length)/);
+  assert.match(source, /isGroupChat=\{isGroupChat\}\s*attachmentOpen=/);
+});

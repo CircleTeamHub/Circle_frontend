@@ -160,7 +160,7 @@ test('expired temp chat failures use the localized non-retry explanation', () =>
 
   assert.equal(
     api.getChatSendErrorMessage(error, 'RETRY'),
-    '该临时聊天已过期。',
+    '该坐席聊天已过期。',
   );
 });
 

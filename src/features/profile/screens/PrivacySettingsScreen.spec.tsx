@@ -357,28 +357,10 @@ test('another account starts from the defaults, not the previous account setting
   expect(rowText('show-wechat')).toHaveTextContent('true|disabled');
 });
 
-test('direct group joining is off for legacy settings and saves only explicit opt-in', async () => {
-  (await visitOnce(REAL_SETTINGS)).unmount();
+test('the friend direct-join switch is gone: creating a group seats friends directly', async () => {
   mockServerFetch.mockResolvedValueOnce(REAL_SETTINGS);
-  mockServerUpdate.mockResolvedValueOnce({
-    ...REAL_SETTINGS, allowFriendGroupDirectJoin: true,
-  } as PrivacySettings);
   render(<PrivacySettingsScreen />);
   await waitUntilLoaded();
-  expect(rowText('friend-group-direct-join')).toHaveTextContent('false|enabled');
-  await act(async () => { fireEvent.press(rowText('friend-group-direct-join')); });
-  expect(updatePrivacySettings).toHaveBeenCalledWith({ allowFriendGroupDirectJoin: true });
-  expect(rowText('friend-group-direct-join')).toHaveTextContent('true|enabled');
-});
-
-test('failed direct-join consent changes restore the previous saved choice', async () => {
-  const saved = { ...REAL_SETTINGS, allowFriendGroupDirectJoin: true } as PrivacySettings;
-  mockServerFetch.mockResolvedValueOnce(saved);
-  mockServerUpdate.mockRejectedValueOnce(new Error('offline'));
-  render(<PrivacySettingsScreen />);
-  await waitUntilLoaded();
-  expect(rowText('friend-group-direct-join')).toHaveTextContent('true|enabled');
-  await act(async () => { fireEvent.press(rowText('friend-group-direct-join')); });
-  expect(updatePrivacySettings).toHaveBeenCalledWith({ allowFriendGroupDirectJoin: false });
-  expect(rowText('friend-group-direct-join')).toHaveTextContent('true|enabled');
+  expect(screen.queryByTestId('row-friend-group-direct-join')).toBeNull();
+  expect(screen.queryByText('settingsDetails.privacy.allowFriendGroupDirectJoin')).toBeNull();
 });

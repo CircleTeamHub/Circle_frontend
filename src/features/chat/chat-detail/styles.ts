@@ -20,6 +20,13 @@ export const chatDetailStyles = StyleSheet.create({
   // 「隐藏聊天头像」把整列去掉，气泡贴边；名字要跟着回到 0，否则名字缩进、
   // 它自己的气泡贴边，两者对不上。合并头像不走这条 —— 那时占位还在。
   senderLabelWithoutAvatarColumn: { marginLeft: 0 },
+  // 自己发的消息:名字行右对齐,右侧让出头像列,与自己气泡的右缘对齐。
+  senderLabelRowOutgoing: {
+    justifyContent: 'flex-end',
+    marginLeft: 0,
+    marginRight: AVATAR_COLUMN_SIZE + Spacing.sm,
+  },
+  senderLabelOutgoingWithoutAvatarColumn: { marginRight: 0 },
   chatBody: { flex: 1 },
   // 顶栏和横幅悬浮在消息上(与底部 composerDock 对称),消息从它们后面滑过。
   topDock: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 3 },

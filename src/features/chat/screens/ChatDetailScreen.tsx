@@ -67,6 +67,7 @@ import { ChatConnectionBanner } from '@/features/chat/components/ChatConnectionB
 import { MentionPickerPanel } from '@/features/chat/chat-detail/components/MentionPickerPanel';
 import { ComposerBanners } from '@/features/chat/chat-detail/components/ComposerBanners';
 import { QuoteSourcesContext } from '@/features/chat/components/bubbles/quoted-message-block';
+import { HideChatAvatarContext } from '@/features/chat/components/bubbles/shared';
 import { ChatComposerBar } from '@/features/chat/chat-detail/components/ChatComposerBar';
 import { MessageSelectionToolbar } from '@/features/chat/chat-detail/components/MessageSelectionToolbar';
 import { AttachmentPanel } from '@/features/chat/chat-detail/components/AttachmentPanel';
@@ -259,10 +260,12 @@ export default function ChatDetailScreen({ embedded, sheet }: ChatDetailScreenPr
   });
 
   const mergeAvatar = useAppSettingsStore((state) => state.settings.mergeAvatar);
-  // 名字的缩进必须与真实的头像列一致（MessageAvatar 里同一条规则）。
-  const hideChatAvatar = useAppSettingsStore(
+  // 名字的缩进必须与真实的头像列一致（MessageAvatar 经 HideChatAvatarContext 用同一个值）。
+  // 「隐藏聊天头像」只管私聊，群聊始终显示头像。
+  const hideChatAvatarSetting = useAppSettingsStore(
     (state) => state.settings.hideChatAvatar,
   );
+  const hideChatAvatar = hideChatAvatarSetting && !isGroupChat;
 
   const {
     handleBack,
@@ -305,6 +308,7 @@ export default function ChatDetailScreen({ embedded, sheet }: ChatDetailScreenPr
     viewerSelfDestructSec,
     remoteBurnPolicy,
     conversationType,
+    isTempChat,
   });
 
   // 首帧只出页头和输入栏,消息下一帧再交给时间线(见 useDeferredContent):消息多/重的会话
@@ -604,6 +608,7 @@ export default function ChatDetailScreen({ embedded, sheet }: ChatDetailScreenPr
     handleQuotePress,
     selfAvatarUri,
     selfName,
+    currentUserID,
     handleToggleReaction,
     handleRetryMessage,
     getMessageLongPressHandler,
@@ -803,6 +808,7 @@ export default function ChatDetailScreen({ embedded, sheet }: ChatDetailScreenPr
       {isAssistantConversation ? header : null}
       {isAssistantConversation ? topBanners : null}
       <QuoteSourcesContext.Provider value={quoteSources}>
+      <HideChatAvatarContext.Provider value={hideChatAvatar}>
       <View style={s.chatBody}>
         <BlurTargetView ref={messageBlurTarget} style={s.messageArea}>
           <ChatMessageArea
@@ -937,6 +943,7 @@ export default function ChatDetailScreen({ embedded, sheet }: ChatDetailScreenPr
           </>}
         </View>
       </View>
+      </HideChatAvatarContext.Provider>
       </QuoteSourcesContext.Provider>
       {imageViewer}
       {selectedMessageIds === null && emojiOpen ? (
@@ -958,6 +965,7 @@ export default function ChatDetailScreen({ embedded, sheet }: ChatDetailScreenPr
         windowWidth={windowWidth}
         d={d}
         callStarting={callStarting}
+        isGroupChat={isGroupChat}
         attachmentOpen={attachmentOpen}
         attachmentPage={attachmentPage}
         setAttachmentPage={setAttachmentPage}

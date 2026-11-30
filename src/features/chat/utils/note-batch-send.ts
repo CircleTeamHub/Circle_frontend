@@ -21,6 +21,11 @@ export interface NoteSendOptions {
    * 只有聊天里笔记卡片「单独发这一区」会置上。
    */
   media?: boolean;
+  /**
+   * 聊天里笔记卡片的「视频」按钮:只发视频。服务端只复制视频(mediaTypes),
+   * 同一分区的图片不发。
+   */
+  videosOnly?: boolean;
 }
 
 export type { NoteChatMediaSection } from '../../notes/types';
@@ -169,6 +174,7 @@ export function buildNoteSendTasks(
   const seenKeys = new Set<string>();
   for (const item of imported) {
     if (!item.key || seenKeys.has(item.key)) continue;
+    if (options.videosOnly && item.type !== 'VIDEO') continue;
     seenKeys.add(item.key);
     if (item.type === 'VIDEO') {
       const durationMs = finitePositive(item.durationMs);
