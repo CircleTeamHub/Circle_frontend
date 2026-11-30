@@ -28,7 +28,8 @@ import {
   type NotificationDomain,
 } from '@/features/notifications/utils/notification-domain';
 import { decrementUnreadBadgesFor } from '@/features/notifications/utils/unread-badges';
-import { NewFriendsShortcutRow } from '@/features/notifications/components/NewFriendsShortcutRow';
+import { RequestNoticeRow } from '@/features/notifications/components/RequestNoticeRow';
+import { useNoticeRequests } from '@/features/notifications/hooks/use-notice-requests';
 import { orderNotificationTabs } from '@/features/notifications/utils/notification-tabs';
 import {
   groupTraceLikes,
@@ -36,6 +37,7 @@ import {
   type NotificationRowData,
 } from '@/features/notifications/utils/notification-summary';
 import { mapMyPostToRow } from '@/features/notifications/utils/my-post-summary';
+import type { RequestNotice } from '@/features/notifications/utils/request-notice-rows';
 import {
   getSnackbarRoute,
   isUserProfileSnackbarRoute,
@@ -43,7 +45,6 @@ import {
 import { isCurrentRoute } from '@/utils/current-route';
 import {
   getCircleNotificationSettingsHref,
-  getNewFriendsHref,
   getUserProfileScopeFromSegments,
 } from '@/features/user/utils/routes';
 import {
@@ -61,10 +62,9 @@ import { NotificationEmptyState } from '@/features/notifications/components/Noti
 import { reportHandledFailure } from '@/observability/report-failure';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
-interface Row {
-  raw: NotificationItem | MyCirclePost;
-  view: NotificationRowData;
-}
+type Row =
+  | { kind: 'notice'; raw: NotificationItem | MyCirclePost; view: NotificationRowData }
+  | { kind: 'request'; view: RequestNotice };
 
 // 报名管理只属于圈子域；朋友圈铃铛和消息页「通知」不该出现这个 tab，也不该为它拉数据。
 function hasSignupTab(domain: NotificationDomain | null): boolean {
@@ -142,6 +142,10 @@ export default function NotificationCenterScreen() {
   const cursorScopeRef = useRef({ domain: listDomain, ownerId, sessionEpoch });
   const [loadError, setLoadError] = useState<string | null>(null);
   const notificationScope = getUserProfileScopeFromSegments(segments);
+  // 好友申请 / 入群邀请直接列在「全部」和「好友/群聊」里,不再隔一层「新的朋友」入口。
+  const showRequests = domain === 'notice' && (tab === 'notice' || tab === 'group');
+  const requests = useNoticeRequests(showRequests, notificationScope, requestsUnread);
+  const { reload: reloadRequests, markAllRead: markAllRequestsRead } = requests;
   const handleOpenCircleSettings = useCallback(() => {
     router.push(getCircleNotificationSettingsHref(getUserProfileScopeFromSegments(segments)));
   }, [router, segments]);
@@ -266,8 +270,12 @@ export default function NotificationCenterScreen() {
     void load();
   }, [load]);
 
+  const reloadAll = useCallback(
+    () => Promise.all([load(), reloadRequests()]),
+    [load, reloadRequests],
+  );
   // 打开页面的自动加载只走 loading;下拉刷新控件只跟下拉走,见 usePullRefresh。
-  const pull = usePullRefresh(load);
+  const pull = usePullRefresh(reloadAll);
 
   const notificationsUnread = useMemo(
     () => interactive.some((n) => !n.read),
@@ -343,15 +351,21 @@ export default function NotificationCenterScreen() {
     const mapped: Row[] =
       isListTab
         ? groupTraceLikes(interactive).map((group) => ({
+            kind: 'notice' as const,
             raw: group[0],
             view: mapNotificationGroupToRow(group, t),
           }))
-        : signupPosts.map((p) => ({ raw: p, view: mapMyPostToRow(p, t) }));
-    return filter === 'unread' ? mapped.filter((r) => r.view.unread) : mapped;
-  }, [isListTab, filter, interactive, signupPosts, t]);
+        : signupPosts.map((p) => ({ kind: 'notice' as const, raw: p, view: mapMyPostToRow(p, t) }));
+    const merged: Row[] = requests.notices.length === 0
+      ? mapped
+      : [...mapped, ...requests.notices.map((view) => ({ kind: 'request' as const, view }))]
+          .sort((a, b) => b.view.createdAt.localeCompare(a.view.createdAt));
+    return filter === 'unread' ? merged.filter((r) => r.view.unread) : merged;
+  }, [isListTab, filter, interactive, signupPosts, requests.notices, t]);
 
   const handleMarkAll = useCallback(async () => {
     if (!isCurrentSession()) return;
+    if (showRequests) markAllRequestsRead();
     if (isListTab) {
       const previousInteractive = store().interactive;
       const badgeStore = useTabBadgeStore.getState();
@@ -419,7 +433,7 @@ export default function NotificationCenterScreen() {
       useTabBadgeStore.getState().setSignupUnread(previousSignupUnread);
       await load();
     }
-  }, [listDomain, isCurrentSession, isListTab, load, store]);
+  }, [listDomain, isCurrentSession, isListTab, load, store, showRequests, markAllRequestsRead]);
 
   const handleRowPress = useCallback(
     (raw: NotificationItem | MyCirclePost, view: NotificationRowData) => {
@@ -465,12 +479,6 @@ export default function NotificationCenterScreen() {
     [store, router, t, notificationScope, pathname, params, isCurrentSession],
   );
 
-  // 留在当前栈(消息栈也有一份「新的朋友」):跳去通讯录 tab 的话,返回停在通讯录首页。
-  const handleOpenNewFriends = useCallback(() => {
-    router.push(getNewFriendsHref(getUserProfileScopeFromSegments(segments)));
-  }, [router, segments]);
-  const showNewFriendsShortcut =
-    domain === 'notice' && (tab === 'notice' || tab === 'group');
 
   return (
     <View
@@ -522,16 +530,20 @@ export default function NotificationCenterScreen() {
       <FlatList
         data={rows}
         keyExtractor={(r) => r.view.id}
-        renderItem={({ item }) => (
+        renderItem={({ item }) => item.kind === 'request' ? (
+          <RequestNoticeRow
+            notice={item.view}
+            busy={requests.busyIds.has(item.view.id)}
+            onOpen={requests.open}
+            onAct={requests.act}
+          />
+        ) : (
           <NotificationRow
             data={item.view}
             onPress={() => handleRowPress(item.raw, item.view)}
           />
         )}
         ItemSeparatorComponent={Divider}
-        ListHeaderComponent={showNewFriendsShortcut ? (
-          <NewFriendsShortcutRow count={requestsUnread} onPress={handleOpenNewFriends} />
-        ) : null}
         refreshing={pull.refreshing}
         onRefresh={pull.onRefresh}
         onEndReached={loadMore}

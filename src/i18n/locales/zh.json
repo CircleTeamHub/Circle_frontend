@@ -452,18 +452,11 @@
       "signedAt": "报名于 {{time}}",
       "noSigners": "还没有人报名",
       "loadFailed": "报名列表加载失败，请重试",
-      "searchPlaceholder": "搜索报名者",
-      "noSearchResults": "没有匹配的报名者",
-      "recognitionSelectionSummary": "已选 {{count}}/{{max}}",
       "recognitionFull": "点赞名额已用完",
       "recognizedTag": "已点赞",
-      "recognitionSubmit": "点赞",
-      "recognitionSubmitting": "提交中",
-      "recognitionLimitTitle": "最多选择 3 人",
-      "recognitionLimitMessage": "每个活动最多给 3 位报名者点赞。",
-      "recognitionSuccessTitle": "点赞已送出",
-      "recognitionSuccessMessage": "已给 {{count}} 位报名者点赞。",
-      "recognitionFailedTitle": "提交失败"
+      "recognitionFailedTitle": "点赞失败",
+      "recognitionRemaining": "还可点赞 {{count}} 人",
+      "recognitionLike": "给 {{name}} 点赞"
     },
     "chatChannelName": "聊天消息",
     "chatChannelDescription": "好友和群聊的新消息",
@@ -473,11 +466,43 @@
       "tabInteractive": "互动",
       "tabFriendsGroups": "好友/群聊",
       "tabSystem": "系统",
-      "emptySubtitle": "互动、群聊和系统通知会出现在这里",
-      "newFriends": "新的朋友",
-      "newFriendsHint": "好友申请和入群申请",
+      "emptySubtitle": "互动、好友申请、群聊和系统通知会出现在这里",
       "unnamedGroup": "群聊",
-      "unnamedCircle": "圈子"
+      "unnamedCircle": "圈子",
+      "request": {
+        "accept": "接受",
+        "approve": "同意",
+        "friend": {
+          "received": "请求添加你为好友",
+          "sent": "你发出了好友申请",
+          "acceptedByOther": "通过了你的好友申请",
+          "rejectedByOther": "拒绝了你的好友申请",
+          "acceptedByMe": "你通过了对方的好友申请",
+          "rejectedByMe": "你拒绝了对方的好友申请",
+          "withdrawnByOther": "撤回了好友申请",
+          "other": "有新的好友动态"
+        },
+        "group": {
+          "applied": "{{name}} 申请加入群聊",
+          "appliedByMe": "你申请加入群聊"
+        },
+        "status": {
+          "waiting": "等待验证",
+          "added": "已添加",
+          "rejected": "已拒绝",
+          "withdrawn": "已撤回"
+        },
+        "groupStatus": {
+          "INVITED": "待接受",
+          "PENDING": "待审核",
+          "JOINED": "已加入",
+          "LEFT": "已退出",
+          "DECLINED": "已拒绝",
+          "REJECTED": "未通过",
+          "EXPIRED": "已过期",
+          "CANCELLED": "已取消"
+        }
+      }
     }
   },
   "chat": {
