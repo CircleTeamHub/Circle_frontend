@@ -114,9 +114,11 @@ test.each([null, 'source-group'])('relists a note with source group %s even if r
   try {
     fireEvent.press(await screen.findByLabelText('more:n1'));
     expect(screen.getByLabelText('notes.actions.delete')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('notes.actions.relist'));
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('notes.actions.relist'));
+    });
     expect(relistNote).toHaveBeenCalledWith('n1');
-    await waitFor(() => expect(screen.queryByLabelText('more:n1')).toBeNull());
+    expect(screen.queryByLabelText('more:n1')).toBeNull();
     expect(alert).not.toHaveBeenCalled();
     expect(reportHandledFailure).toHaveBeenCalledWith('unlistedNotes', 'refreshAfterMutation', expect.any(Error));
   } finally { alert.mockRestore(); }
@@ -128,8 +130,10 @@ test('keeps a note available for retry when relisting fails', async () => {
   render(<UnlistedNotesScreen />);
   try {
     fireEvent.press(await screen.findByLabelText('more:n1'));
-    fireEvent.press(screen.getByLabelText('notes.actions.relist'));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('notes.alerts.relistFailedTitle', 'common.retryLater'));
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('notes.actions.relist'));
+    });
+    expect(alert).toHaveBeenCalledWith('notes.alerts.relistFailedTitle', 'common.retryLater');
     fireEvent.press(screen.getByLabelText('more:n1'));
     expect(screen.getByLabelText('notes.actions.relist')).toBeTruthy();
   } finally { alert.mockRestore(); }
