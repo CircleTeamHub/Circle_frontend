@@ -1511,7 +1511,7 @@
     "interruptedSaved": "{{count}} ediciones sin terminar se guardaron como notas",
     "resumeInterrupted": "Seguir editando la nota sin guardar",
     "unlistedTitle": "Notas retiradas",
-    "unlistedAutoDeleteHint": "Las notas retiradas se eliminan a los 60 días. Vuelve a publicarlas desde la gestión de notas del grupo. Los demás las siguen viendo, marcadas como «Retirado».",
+    "unlistedAutoDeleteHint": "Las notas retiradas se eliminan a los 60 días. Hasta entonces, puedes volver a publicarlas desde el menú de la nota. Los demás las siguen viendo, marcadas como «Retirado».",
     "format": {
       "fullDate": "{{day}}/{{month}}/{{year}} · {{weekday}}",
       "groupOverflow": "{{first}}, {{second}} +{{extra}}",

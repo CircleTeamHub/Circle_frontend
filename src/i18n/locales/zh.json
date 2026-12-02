@@ -3252,7 +3252,7 @@
     "interruptedSaved": "已把 {{count}} 篇没保存完的编辑存成笔记",
     "resumeInterrupted": "继续编辑未保存的笔记",
     "unlistedTitle": "已下架笔记",
-    "unlistedAutoDeleteHint": "下架 60 天后自动删除；重新上架请到群内的笔记管理操作。别人仍能看到，显示为「下架」。",
+    "unlistedAutoDeleteHint": "下架 60 天后自动删除。到期前可在笔记菜单中重新上架。别人仍能看到，显示为「下架」。",
     "format": {
       "fullDate": "{{year}}年{{month}}月{{day}}日 · {{weekday}}",
       "groupOverflow": "{{first}}、{{second}} +{{extra}}",

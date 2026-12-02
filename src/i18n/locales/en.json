@@ -3261,7 +3261,7 @@
     "interruptedSaved": "Saved {{count}} unfinished edits as notes",
     "resumeInterrupted": "Continue editing the unsaved note",
     "unlistedTitle": "Unlisted notes",
-    "unlistedAutoDeleteHint": "Unlisted notes are deleted after 60 days. Relist them in the group's note management. Others still see them, marked \"Off shelf\".",
+    "unlistedAutoDeleteHint": "Unlisted notes are deleted after 60 days. Until then, you can relist them from the note menu. Others still see them, marked \"Off shelf\".",
     "format": {
       "fullDate": "{{year}}-{{month}}-{{day}} · {{weekday}}",
       "groupOverflow": "{{first}}, {{second}} +{{extra}}",

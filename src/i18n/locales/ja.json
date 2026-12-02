@@ -1505,7 +1505,7 @@
     "interruptedSaved": "保存しきれなかった編集 {{count}} 件をノートとして保存しました",
     "resumeInterrupted": "未保存のノートの編集を続ける",
     "unlistedTitle": "非公開のノート",
-    "unlistedAutoDeleteHint": "掲載停止のノートは60日後に自動で削除されます。再掲載はグループのノート管理から行ってください。他の人には「掲載停止」と表示されます。",
+    "unlistedAutoDeleteHint": "掲載停止のノートは60日後に自動で削除されます。削除される前は、ノートのメニューから再掲載できます。他の人には「掲載停止」と表示されます。",
     "format": {
       "fullDate": "{{year}}年{{month}}月{{day}}日 · {{weekday}}",
       "groupOverflow": "{{first}}、{{second}} +{{extra}}",
