@@ -61,7 +61,7 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
     liveRef.current = true;
     return () => { liveRef.current = false; };
   }, []);
-  // 只认最后一次发出的列表请求;行内接受也会让在途的旧列表作废,否则它晚到会把「已添加」盖回「接受」。
+  // 只认最新列表。行内操作成功时，连提交期间发出的请求也要作废。
   const reloadGenRef = useRef(0);
   const isCurrent = useCallback(
     () => liveRef.current && useAuthStore.getState().sessionEpoch === sessionEpoch,
@@ -134,17 +134,18 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
   const act = useCallback(async (notice: RequestNotice) => {
     if (!notice.action || busyIds.has(notice.id)) return;
     setBusyIds((ids) => new Set(ids).add(notice.id));
-    reloadGenRef.current += 1;
     try {
       if (notice.kind === 'friend') {
         const { activity, unreadActivityIds } = notice.source;
         await acceptFriendRequest(activity.requestId);
         if (!isCurrent()) return;
+        reloadGenRef.current += 1;
         setActivities((list) => list.map((a) => (a.requestId === activity.requestId ? { ...a, requestState: 'ACCEPTED' } : a)));
         void markFriendRowRead(unreadActivityIds);
       } else {
         const updated = await actOnGroupAdmission(notice.source.id, notice.action);
         if (!isCurrent()) return;
+        reloadGenRef.current += 1;
         setAdmissions((list) => list.map((a) => (a.id === updated.id ? { ...a, ...updated } : a)));
         if (notice.unread) markAdmissionsRead([notice.source.id]);
       }

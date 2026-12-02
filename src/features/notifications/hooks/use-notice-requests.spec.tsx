@@ -91,7 +91,10 @@ beforeEach(() => {
 
 async function renderLoaded(enabled = true) {
   const view = renderHook(() => useNoticeRequests(enabled, 'messages', 0));
-  if (enabled) await waitFor(() => expect(view.result.current.notices).toHaveLength(2));
+  if (enabled) {
+    await act(async () => { await Promise.resolve(); });
+    expect(view.result.current.notices).toHaveLength(2);
+  }
   return view;
 }
 
@@ -131,6 +134,23 @@ test('a list request that was already in flight cannot undo an inline accept', a
   await act(async () => { await result.current.act(result.current.notices[0]); });
   // 接受之前发出的旧列表晚到:里面还是待处理。
   await act(async () => { finishStale([activity()]); });
+  expect(result.current.notices[0]).toMatchObject({ action: null, status: 'notifications.notice.request.status.added' });
+});
+
+test('a refresh started while accepting cannot undo a successful inline accept', async () => {
+  let finishAccept!: () => void;
+  jest.mocked(acceptFriendRequest).mockReturnValueOnce(new Promise((resolve) => { finishAccept = resolve; }));
+  const { result } = await renderLoaded();
+  act(() => { void result.current.act(result.current.notices[0]); });
+
+  let finishRefresh!: (value: FriendActivity[]) => void;
+  jest.mocked(fetchFriendActivities).mockReturnValueOnce(new Promise((resolve) => { finishRefresh = resolve; }));
+  act(() => { void result.current.reload(); });
+
+  await act(async () => { finishAccept(); });
+  expect(result.current.notices[0].action).toBeNull();
+  await act(async () => { finishRefresh([activity()]); });
+
   expect(result.current.notices[0]).toMatchObject({ action: null, status: 'notifications.notice.request.status.added' });
 });
 
