@@ -2321,6 +2321,7 @@
       "request": {
         "accept": "承認",
         "approve": "許可",
+        "loadMoreGroups": "グループ申請をさらに読み込む",
         "friend": {
           "received": "友だち申請が届きました",
           "sent": "友だち申請を送りました",

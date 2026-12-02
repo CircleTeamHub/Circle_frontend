@@ -77,6 +77,9 @@ const mockRequests = {
   enabled: [] as boolean[],
   notices: [] as { id: string; createdAt: string; unread: boolean }[],
   reload: jest.fn(async () => undefined),
+  loadMoreGroups: jest.fn(async () => undefined),
+  hasMoreGroups: false,
+  groupPageState: 'idle',
   open: jest.fn(),
   act: jest.fn(),
   markAllRead: jest.fn(),
@@ -600,6 +603,31 @@ test('pulling to refresh reloads the request rows too', async () => {
   await waitFor(() => expect(fetchNotificationsPage).toHaveBeenCalled());
   await act(async () => { fireEvent.press(screen.getByTestId('list-refresh')); });
   expect(mockRequests.reload).toHaveBeenCalled();
+});
+
+test('reaching the end can load group requests after the ordinary notification feed ends', async () => {
+  mockDomain = 'notice';
+  jest.mocked(fetchNotificationsPage).mockResolvedValue({ items: [], nextCursor: null });
+  render(<NotificationCenterScreen />);
+  await act(async () => { await Promise.resolve(); });
+
+  await act(async () => { fireEvent.press(screen.getByTestId('list-end')); });
+
+  expect(mockRequests.loadMoreGroups).toHaveBeenCalledTimes(1);
+  expect(fetchNotificationsPage).toHaveBeenCalledTimes(1);
+});
+
+test('an empty notice list offers a way to load older group requests without scrolling', async () => {
+  mockDomain = 'notice';
+  mockRequests.hasMoreGroups = true;
+  jest.mocked(fetchNotificationsPage).mockResolvedValue({ items: [], nextCursor: null });
+  try {
+    render(<NotificationCenterScreen />);
+    await act(async () => { fireEvent.press(screen.getByText('notifications.notice.request.loadMoreGroups')); });
+    expect(mockRequests.loadMoreGroups).toHaveBeenCalledTimes(1);
+  } finally {
+    mockRequests.hasMoreGroups = false;
+  }
 });
 
 test('a removed-from-group notice is marked read where it is and leads nowhere', async () => {

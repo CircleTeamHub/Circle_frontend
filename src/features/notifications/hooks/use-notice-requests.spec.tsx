@@ -114,6 +114,38 @@ test('stays idle on tabs that do not show requests', async () => {
   expect(result.current.notices).toEqual([]);
 });
 
+test('loads older group requests with their cursor and keeps the first page', async () => {
+  jest.mocked(fetchGroupAdmissions)
+    .mockResolvedValueOnce({ items: [admission()], nextCursor: 'older-groups' })
+    .mockResolvedValueOnce({ items: [admission({ id: 'adm-2' })], nextCursor: null });
+  const { result } = await renderLoaded();
+
+  await act(async () => { await result.current.loadMoreGroups(); });
+
+  expect(fetchGroupAdmissions).toHaveBeenLastCalledWith('older-groups');
+  expect(result.current.notices.map((notice) => notice.id)).toEqual(['friend:u1', 'group:adm-1', 'group:adm-2']);
+  await act(async () => { await result.current.loadMoreGroups(); });
+  expect(fetchGroupAdmissions).toHaveBeenCalledTimes(2);
+});
+
+test('a failed group page can be retried without reloading the first page', async () => {
+  jest.mocked(fetchGroupAdmissions)
+    .mockResolvedValueOnce({ items: [admission()], nextCursor: 'older-groups' })
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ items: [admission({ id: 'adm-2' })], nextCursor: null });
+  const { result } = await renderLoaded();
+
+  await act(async () => { await result.current.loadMoreGroups(); });
+  expect(result.current.groupPageState).toBe('failed');
+  await act(async () => { await result.current.loadMoreGroups(); });
+  expect(fetchGroupAdmissions).toHaveBeenCalledTimes(2);
+
+  await act(async () => { await result.current.loadMoreGroups(true); });
+  expect(fetchGroupAdmissions).toHaveBeenLastCalledWith('older-groups');
+  expect(result.current.notices).toHaveLength(3);
+  expect(result.current.groupPageState).toBe('idle');
+});
+
 test('accepting a friend request flips the row to added and marks it read', async () => {
   jest.mocked(acceptFriendRequest).mockResolvedValue(undefined);
   const { result } = await renderLoaded();
