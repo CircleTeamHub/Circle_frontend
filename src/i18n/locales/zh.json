@@ -4373,6 +4373,35 @@
       "blacklist": "加入群黑名单"
     }
   },
+  "groupAutoMessages": {
+    "section": "自动消息",
+    "welcomeTitle": "入群欢迎语",
+    "welcomeEntryHint": "新成员进群时自动 @ 对方",
+    "replyTitle": "关键词自动回复",
+    "replyEntryHint": "消息含关键词时自动回复",
+    "loadFailed": "自动消息设置加载失败",
+    "welcomeSection": "欢迎语内容",
+    "welcomePlaceholder": "例如：欢迎加入本群，请先阅读群公告",
+    "welcomeHint": "新成员进群后，群主会自动 @ 对方发送这条欢迎语。留空即关闭。",
+    "welcomeSaveFailed": "欢迎语保存失败",
+    "rulesSection": "关键词规则",
+    "replyHint": "成员发送的消息包含关键词时，群主会自动回复对应内容；同一关键词 30 秒内最多回复一次。",
+    "replySaveFailed": "自动回复保存失败",
+    "empty": "还没有自动回复规则",
+    "addRule": "添加规则",
+    "editRule": "编辑规则",
+    "deleteRule": "删除规则",
+    "deleteTitle": "删除这条自动回复？",
+    "keywordLabel": "关键词",
+    "keywordPlaceholder": "例如：价格",
+    "replyLabel": "回复内容",
+    "replyPlaceholder": "成员发送含关键词的消息时自动回复",
+    "errors": {
+      "keywordRequired": "请填写关键词",
+      "replyRequired": "请填写回复内容",
+      "keywordDuplicate": "已有相同的关键词"
+    }
+  },
   "securityQuestions": {
     "title": "密保问题",
     "intro": "设置两个只有你知道答案的问题。受信任设备都用不了时（比如手机重装、丢失），可以在陌生设备登录验证页回答它们完成验证。",

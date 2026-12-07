@@ -4382,6 +4382,35 @@
       "blacklist": "Bloqueado en el grupo"
     }
   },
+  "groupAutoMessages": {
+    "section": "Mensajes automáticos",
+    "welcomeTitle": "Mensaje de bienvenida",
+    "welcomeEntryHint": "Menciona a los nuevos miembros al unirse",
+    "replyTitle": "Respuesta automática por palabra clave",
+    "replyEntryHint": "Responde si el mensaje tiene la palabra clave",
+    "loadFailed": "No se pudieron cargar los mensajes automáticos",
+    "welcomeSection": "Texto de bienvenida",
+    "welcomePlaceholder": "Ej.: ¡Bienvenido! Lee primero el aviso del grupo",
+    "welcomeHint": "Cuando alguien se une, el propietario del grupo envía este mensaje automáticamente y lo menciona. Déjalo vacío para desactivarlo.",
+    "welcomeSaveFailed": "No se pudo guardar el mensaje de bienvenida",
+    "rulesSection": "Reglas de palabras clave",
+    "replyHint": "Cuando el mensaje de un miembro contiene una palabra clave, el propietario del grupo responde automáticamente. Cada palabra clave responde como máximo una vez cada 30 segundos.",
+    "replySaveFailed": "No se pudieron guardar las respuestas automáticas",
+    "empty": "Aún no hay reglas de respuesta automática",
+    "addRule": "Añadir regla",
+    "editRule": "Editar regla",
+    "deleteRule": "Eliminar regla",
+    "deleteTitle": "¿Eliminar esta respuesta automática?",
+    "keywordLabel": "Palabra clave",
+    "keywordPlaceholder": "Ej.: precio",
+    "replyLabel": "Respuesta",
+    "replyPlaceholder": "Se envía automáticamente si el mensaje contiene la palabra clave",
+    "errors": {
+      "keywordRequired": "Escribe una palabra clave",
+      "replyRequired": "Escribe una respuesta",
+      "keywordDuplicate": "Esta palabra clave ya existe"
+    }
+  },
   "securityQuestions": {
     "title": "Preguntas de seguridad",
     "intro": "Elige dos preguntas cuya respuesta solo tú conozcas. Si no puedes usar ninguno de tus dispositivos de confianza (por ejemplo, tras reinstalar la app o perder el teléfono), podrás responderlas en la pantalla de verificación de nuevo dispositivo.",

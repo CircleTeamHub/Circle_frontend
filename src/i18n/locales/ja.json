@@ -4373,6 +4373,35 @@
       "blacklist": "参加禁止"
     }
   },
+  "groupAutoMessages": {
+    "section": "自動メッセージ",
+    "welcomeTitle": "参加時のあいさつ",
+    "welcomeEntryHint": "新メンバーの参加時に自動で@します",
+    "replyTitle": "キーワード自動返信",
+    "replyEntryHint": "キーワードを含むメッセージに自動返信",
+    "loadFailed": "自動メッセージの設定を読み込めませんでした",
+    "welcomeSection": "あいさつの内容",
+    "welcomePlaceholder": "例：ようこそ！まずはお知らせを読んでください",
+    "welcomeHint": "新しいメンバーが参加すると、グループオーナーがそのメンバーを@してこのメッセージを自動送信します。空欄にするとオフになります。",
+    "welcomeSaveFailed": "あいさつを保存できませんでした",
+    "rulesSection": "キーワードルール",
+    "replyHint": "メンバーのメッセージにキーワードが含まれると、グループオーナーが自動で返信します。同じキーワードへの返信は30秒に1回までです。",
+    "replySaveFailed": "自動返信を保存できませんでした",
+    "empty": "自動返信ルールはまだありません",
+    "addRule": "ルールを追加",
+    "editRule": "ルールを編集",
+    "deleteRule": "ルールを削除",
+    "deleteTitle": "この自動返信を削除しますか？",
+    "keywordLabel": "キーワード",
+    "keywordPlaceholder": "例：価格",
+    "replyLabel": "返信内容",
+    "replyPlaceholder": "キーワードを含むメッセージに自動で送信されます",
+    "errors": {
+      "keywordRequired": "キーワードを入力してください",
+      "replyRequired": "返信内容を入力してください",
+      "keywordDuplicate": "同じキーワードがすでにあります"
+    }
+  },
   "securityQuestions": {
     "title": "秘密の質問",
     "intro": "自分だけが答えを知っている質問を 2 つ設定します。信頼済みデバイスがすべて使えないとき（アプリの再インストールや端末の紛失など）、新しいデバイスのログイン認証画面で答えると認証できます。",

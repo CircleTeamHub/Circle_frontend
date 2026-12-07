@@ -4382,6 +4382,35 @@
       "blacklist": "Blocked from group"
     }
   },
+  "groupAutoMessages": {
+    "section": "Auto messages",
+    "welcomeTitle": "Welcome message",
+    "welcomeEntryHint": "Greets and @mentions new members",
+    "replyTitle": "Keyword auto-reply",
+    "replyEntryHint": "Replies when a message has a keyword",
+    "loadFailed": "Couldn’t load auto message settings",
+    "welcomeSection": "Welcome text",
+    "welcomePlaceholder": "e.g. Welcome! Please read the group notice first",
+    "welcomeHint": "When someone joins, the group owner automatically sends this message and @mentions them. Leave empty to turn it off.",
+    "welcomeSaveFailed": "Couldn’t save the welcome message",
+    "rulesSection": "Keyword rules",
+    "replyHint": "When a member’s message contains a keyword, the group owner automatically replies. Each keyword replies at most once every 30 seconds.",
+    "replySaveFailed": "Couldn’t save auto-replies",
+    "empty": "No auto-reply rules yet",
+    "addRule": "Add rule",
+    "editRule": "Edit rule",
+    "deleteRule": "Delete rule",
+    "deleteTitle": "Delete this auto-reply?",
+    "keywordLabel": "Keyword",
+    "keywordPlaceholder": "e.g. price",
+    "replyLabel": "Reply",
+    "replyPlaceholder": "Sent automatically when a message contains the keyword",
+    "errors": {
+      "keywordRequired": "Enter a keyword",
+      "replyRequired": "Enter a reply",
+      "keywordDuplicate": "This keyword already exists"
+    }
+  },
   "securityQuestions": {
     "title": "Security questions",
     "intro": "Choose two questions only you can answer. If none of your trusted devices are available (for example after reinstalling the app or losing your phone), you can answer them on the new-device verification screen.",

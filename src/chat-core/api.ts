@@ -10,6 +10,7 @@ import type {
   ChatAbnormalMembersDto,
   ChatBurnPolicyDto,
   ChatConversationDto,
+  ChatGroupAutoMessagesDto,
   ChatGroupEventsPageDto,
   ChatGroupManagerDto,
   ChatGroupPoliciesDto,
@@ -712,6 +713,37 @@ export function setGroupChatAvatar(
     `/chat/conversations/${conversationId}/avatar`,
     { method: 'PATCH', body: { avatarUrl } },
   ));
+}
+
+/** 群自动消息(入群欢迎语 + 关键词自动回复)设置;仅群主/管理员。 */
+export function fetchGroupAutoMessages(
+  conversationId: string,
+): Promise<ChatGroupAutoMessagesDto> {
+  return apiClient<ChatGroupAutoMessagesDto>(
+    `/chat/conversations/${conversationId}/auto-messages`,
+  );
+}
+
+/** 入群欢迎语(空串 = 关闭);由服务端以群主身份 @ 新成员发出。 */
+export function updateGroupWelcomeText(
+  conversationId: string,
+  text: string,
+): Promise<ChatGroupAutoMessagesDto> {
+  return apiClient<ChatGroupAutoMessagesDto>(
+    `/chat/conversations/${conversationId}/auto-messages/welcome`,
+    { method: 'PUT', body: { text } },
+  );
+}
+
+/** 关键词自动回复:整表替换(最多 20 条)。 */
+export function replaceGroupAutoReplies(
+  conversationId: string,
+  rules: { keyword: string; replyText: string }[],
+): Promise<ChatGroupAutoMessagesDto> {
+  return apiClient<ChatGroupAutoMessagesDto>(
+    `/chat/conversations/${conversationId}/auto-messages/replies`,
+    { method: 'PUT', body: { rules } },
+  );
 }
 
 /** 群策略开关(两种群;群主/管理员)。只传要改的键。 */
