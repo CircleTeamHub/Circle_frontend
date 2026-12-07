@@ -1,14 +1,20 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import {
+  CitySectionTitle,
+  GroupNoteSearchField,
+  shouldShowCityTitles,
+} from '@/features/notes/components/GroupNotesFilterParts';
 import { NoteCard, type NoteSourceTarget } from '@/features/notes/components/NoteCard';
 import {
   type NoteSourceStatusChange,
   useNoteStatusSignalStore,
 } from '@/features/notes/store/use-note-status-signal-store';
 import type { NoteSummary } from '@/features/notes/types';
+import { filterGroupNotes, groupNotesByCity } from '@/features/notes/utils/group-notes-by-city';
 import { applyNoteSourceStatusToSummaries } from '@/features/notes/utils/note-sync';
 import { reportHandledFailure } from '@/observability/report-failure';
 import { getApiErrorMessage } from '@/services/api/errors';
@@ -25,7 +31,8 @@ type LoadState = { kind: 'loading' } | { kind: 'failed'; message: string } | { k
 
 const s = StyleSheet.create({
   content: { paddingHorizontal: Spacing.lg, gap: Spacing.md },
-  hint: { ...Typography.small, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
+  header: { gap: Spacing.sm },
+  hint: { ...Typography.small, paddingVertical: Spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.md, padding: Spacing.lg },
   centerText: { ...Typography.bodyRegular, textAlign: 'center' },
   retry: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: Radius.full },
@@ -45,6 +52,16 @@ export function GroupBoundNotesReadOnly({
   const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState<NoteSummary[]>([]);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const [query, setQuery] = useState('');
+  const sections = useMemo(
+    () =>
+      groupNotesByCity(filterGroupNotes(notes, query)).map((section) => ({
+        ...section,
+        data: section.notes,
+      })),
+    [notes, query],
+  );
+  const showCityTitles = shouldShowCityTitles(sections);
   const sequenceRef = useRef(0);
   // 请求在途时到达的状态事件:快照可能是事件之前读的,回来后要再叠一遍,不能被旧快照盖掉。
   const inFlightRef = useRef<{ startVersion: number; changes: NoteSourceStatusChange[] } | null>(null);
@@ -123,17 +140,27 @@ export function GroupBoundNotesReadOnly({
     );
   }
 
+  const searching = query.trim().length > 0;
   return (
-    <FlatList
-      data={notes}
+    <SectionList
+      sections={sections}
       keyExtractor={(note) => note.id}
       contentContainerStyle={[s.content, { paddingBottom: insets.bottom + Spacing.xl }]}
+      stickySectionHeadersEnabled={false}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       ListHeaderComponent={
-        <Text style={[s.hint, { color: colors.textSecondary }]}>
-          {t('chat.groupManagement.boundNotesHint', {
-            defaultValue: '群主关联到本群的笔记，状态会随群主的设置实时更新。',
-          })}
-        </Text>
+        <View style={s.header}>
+          <Text style={[s.hint, { color: colors.textSecondary }]}>
+            {t('chat.groupManagement.boundNotesHint', {
+              defaultValue: '群主关联到本群的笔记，状态会随群主的设置实时更新。',
+            })}
+          </Text>
+          {notes.length > 0 ? <GroupNoteSearchField value={query} onChangeText={setQuery} /> : null}
+        </View>
+      }
+      renderSectionHeader={({ section }) =>
+        showCityTitles ? <CitySectionTitle city={section.city} count={section.notes.length} /> : null
       }
       renderItem={({ item }) => (
         <NoteCard
@@ -147,7 +174,9 @@ export function GroupBoundNotesReadOnly({
       ListEmptyComponent={
         <View style={s.center}>
           <Text style={[s.centerText, { color: colors.textSecondary }]}>
-            {t('chat.groupManagement.noSourceNotes', { defaultValue: '本群还没有关联笔记' })}
+            {searching
+              ? t('chat.groupManagement.noMatchingNotes', { defaultValue: '没有找到相关笔记' })
+              : t('chat.groupManagement.noSourceNotes', { defaultValue: '本群还没有关联笔记' })}
           </Text>
         </View>
       }

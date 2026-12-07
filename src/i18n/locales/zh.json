@@ -894,7 +894,10 @@
       },
       "noteOffShelf": "下架",
       "groupNotes": "群笔记",
-      "boundNotesHint": "群主关联到本群的笔记，状态会随群主的设置实时更新。"
+      "boundNotesHint": "群主关联到本群的笔记，状态会随群主的设置实时更新。",
+      "searchNotesPlaceholder": "搜索标题、城市、地址或内容",
+      "noCity": "未填城市",
+      "noMatchingNotes": "没有找到相关笔记"
     },
     "groupEvent": {
       "system": "系统",

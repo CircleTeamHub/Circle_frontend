@@ -898,7 +898,10 @@
       },
       "noteOffShelf": "Off shelf",
       "groupNotes": "Group notes",
-      "boundNotesHint": "Notes the group owner linked to this group. Their status updates as the owner changes it."
+      "boundNotesHint": "Notes the group owner linked to this group. Their status updates as the owner changes it.",
+      "searchNotesPlaceholder": "Search title, city, address or text",
+      "noCity": "No city",
+      "noMatchingNotes": "No matching notes"
     },
     "groupEvent": {
       "system": "System",

@@ -779,7 +779,10 @@
       },
       "noteOffShelf": "Retirado",
       "groupNotes": "Notas del grupo",
-      "boundNotesHint": "Notas que el propietario vinculó a este grupo. Su estado se actualiza cuando el propietario lo cambia."
+      "boundNotesHint": "Notas que el propietario vinculó a este grupo. Su estado se actualiza cuando el propietario lo cambia.",
+      "searchNotesPlaceholder": "Buscar por título, ciudad, dirección o texto",
+      "noCity": "Sin ciudad",
+      "noMatchingNotes": "No hay notas que coincidan"
     },
     "groupEvent": {
       "system": "Sistema",

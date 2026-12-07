@@ -775,7 +775,10 @@
       },
       "noteOffShelf": "판매 중지",
       "groupNotes": "그룹 노트",
-      "boundNotesHint": "그룹 소유자가 이 그룹에 연결한 노트입니다. 상태는 소유자의 설정에 따라 업데이트됩니다."
+      "boundNotesHint": "그룹 소유자가 이 그룹에 연결한 노트입니다. 상태는 소유자의 설정에 따라 업데이트됩니다.",
+      "searchNotesPlaceholder": "제목, 도시, 주소 또는 내용 검색",
+      "noCity": "도시 미입력",
+      "noMatchingNotes": "일치하는 노트가 없습니다"
     },
     "groupEvent": {
       "system": "시스템",

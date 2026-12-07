@@ -775,7 +775,10 @@
       },
       "noteOffShelf": "掲載停止",
       "groupNotes": "グループのノート",
-      "boundNotesHint": "グループのオーナーがこのグループに関連付けたノートです。状態はオーナーの設定に合わせて更新されます。"
+      "boundNotesHint": "グループのオーナーがこのグループに関連付けたノートです。状態はオーナーの設定に合わせて更新されます。",
+      "searchNotesPlaceholder": "タイトル・都市・住所・本文で検索",
+      "noCity": "都市未設定",
+      "noMatchingNotes": "該当するノートがありません"
     },
     "groupEvent": {
       "system": "システム",
