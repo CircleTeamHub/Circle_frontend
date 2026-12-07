@@ -377,7 +377,6 @@
       "title": "Chat",
       "statusSelf": "Yo",
       "statusGroup": "Grupo",
-      "statusGroupWithCount": "Grupo · {{count}} miembros",
       "statusOnline": "En línea",
       "statusOffline": "Desconectado",
       "statusTyping": "Escribiendo…",

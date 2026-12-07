@@ -496,7 +496,6 @@
       "title": "Chat",
       "statusSelf": "Me",
       "statusGroup": "Group chat",
-      "statusGroupWithCount": "Group chat · {{count}} members",
       "statusOnline": "Online",
       "statusOffline": "Offline",
       "statusTyping": "Typing…",

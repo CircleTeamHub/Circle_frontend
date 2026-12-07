@@ -377,7 +377,6 @@
       "title": "チャット",
       "statusSelf": "自分",
       "statusGroup": "グループ",
-      "statusGroupWithCount": "グループ · {{count}}人",
       "statusOnline": "オンライン",
       "statusOffline": "オフライン",
       "statusTyping": "入力中…",

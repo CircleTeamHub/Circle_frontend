@@ -939,7 +939,7 @@ test('a failed member directory fetch drops the cached roster only when access i
   assert.match(source, /standaloneDirectoryAccess === 'pending' \|\| standaloneDirectoryAccess === 'failed'/);
 });
 
-test('group managers remove members from the ➖ cell next to ➕ in the member grid', () => {
+test('group managers remove members from the ➖ cell and from the group management row', () => {
   const source = fs.readFileSync(
     path.join(process.cwd(), 'src/features/chat/screens/ChatInfoScreen.tsx'),
     'utf8',
@@ -952,7 +952,7 @@ test('group managers remove members from the ➖ cell next to ➕ in the member 
   assert.match(source, /<Ionicons name="remove"/);
   assert.match(source, /groupMembers\.filter\(\(member\) => groupAdmin\.canKick\(member\)\)/);
   assert.match(source, /groupAdmin\.kick\(member\)/);
-  // 群管理里不再放「移出群成员」那一行。
-  assert.doesNotMatch(manage, /group-manage-remove-member/);
-  assert.doesNotMatch(manage, /'remove'/);
+  // 群管理里原来的「移出群成员」那一行也保留(12-06 用户要求两处都有)。
+  assert.match(manage, /testID="group-manage-remove-member"/);
+  assert.match(manage, /else if \(mode === 'remove'\) groupAdmin\.kick\(member\)/);
 });

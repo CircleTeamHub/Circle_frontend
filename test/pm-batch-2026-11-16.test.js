@@ -25,11 +25,12 @@ test('"show original group name" is a real toggle that the message list reads', 
   assert.match(messages, /message: getConversationListPreview\(raw, currentUserID\)/);
 });
 
-test('the group chat header shows the member count', () => {
+// 12-06 用户决定:群聊标题只显示「群聊」,不带人数。
+test('the group chat header says only "group chat" without a member count', () => {
   const header = read('src/features/chat/chat-detail/hooks/use-chat-header.ts');
-  assert.match(header, /chat\.detail\.statusGroupWithCount/);
+  assert.doesNotMatch(header, /statusGroupWithCount|memberCount/);
   for (const [code, json] of locales) {
-    assert.match(json.chat.detail.statusGroupWithCount, /\{\{count\}\}/, code);
+    assert.equal(json.chat.detail.statusGroupWithCount, undefined, code);
     assert.match(json.messages.previewWithSender, /\{\{name\}\}[\s\S]*\{\{preview\}\}/, code);
     assert.match(json.chat.detail.groupDisappearingMessageNotice, /\{\{duration\}\}/, code);
     assert.match(json.notes.statsWithUnlisted, /\{\{unlistedCount\}\}/, code);

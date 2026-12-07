@@ -63,7 +63,7 @@ import { getApiErrorMessage } from '@/services/api/errors';
 import { reportHandledFailure } from '@/observability/report-failure';
 import { Radius, Spacing, Typography, useTheme } from '@/theme';
 
-type PickerMode = 'admin' | 'silence' | 'transfer' | null;
+type PickerMode = 'admin' | 'silence' | 'remove' | 'transfer' | null;
 
 /** 群策略开关分两段展示:进群允许方式 / 成员权限。 */
 const JOIN_POLICY_KEYS = ['memberCanInvite', 'qrJoinEnabled', 'cardJoinEnabled', 'joinApprovalRequired'] as const;
@@ -289,6 +289,10 @@ function GroupManageContent() {
       ),
     [groupAdmin, members, silenceClock],
   );
+  const removeCandidates = useMemo(
+    () => members.filter((member) => groupAdmin.canKick(member)),
+    [groupAdmin, members],
+  );
   // 转让群主:任何一位在座的其他成员都能接手(服务端只要求在座)。
   const transferCandidates = useMemo(
     () => members.filter((member) => member.userId !== currentUserID),
@@ -476,6 +480,7 @@ function GroupManageContent() {
       handleClosePicker();
       if (mode === 'admin') groupAdmin.changeRole(member, 'ADMIN');
       else if (mode === 'silence') setSilenceTargets([member]);
+      else if (mode === 'remove') groupAdmin.kick(member);
       else if (mode === 'transfer') handleTransferOwner(member);
     },
     [groupAdmin, handleClosePicker, handleTransferOwner, pickerMode],
@@ -505,13 +510,17 @@ function GroupManageContent() {
       ? t('chat.groupManagement.addAdmin', { defaultValue: '添加管理员' })
       : pickerMode === 'silence'
         ? t('chat.groupManagement.addSilence', { defaultValue: '添加禁言' })
-        : t('chat.groupManagement.pickNewOwner', { defaultValue: '选择新群主' });
+        : pickerMode === 'transfer'
+          ? t('chat.groupManagement.pickNewOwner', { defaultValue: '选择新群主' })
+          : t('chat.groupManagement.removeMembers', { defaultValue: '移出群成员' });
   const pickerMembers =
     pickerMode === 'admin'
       ? adminCandidates
       : pickerMode === 'silence'
         ? silenceCandidates
-        : transferCandidates;
+        : pickerMode === 'transfer'
+          ? transferCandidates
+          : removeCandidates;
 
   const handleConfirmPicker = useCallback(() => {
     const mode = pickerMode;
@@ -598,6 +607,16 @@ function GroupManageContent() {
             subtitle={t('chat.groupManagement.abnormal.entryHint')}
             onPress={handleOpenAbnormal}
             testID="group-manage-abnormal"
+          />
+          <Divider />
+          <ManageLinkRow
+            icon="person-remove-outline"
+            label={t('chat.groupManagement.removeMembers', { defaultValue: '移出群成员' })}
+            subtitle={t('chat.groupManagement.removeMembersHint', {
+              defaultValue: '选择成员并移出群聊',
+            })}
+            onPress={() => openPicker('remove')}
+            testID="group-manage-remove-member"
           />
         </ManageSection>
 

@@ -377,7 +377,6 @@
       "title": "채팅",
       "statusSelf": "나",
       "statusGroup": "그룹 채팅",
-      "statusGroupWithCount": "그룹 채팅 · {{count}}명",
       "statusOnline": "온라인",
       "statusOffline": "오프라인",
       "statusTyping": "입력 중…",

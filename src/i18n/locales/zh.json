@@ -496,7 +496,6 @@
       "title": "聊天详情",
       "statusSelf": "自己",
       "statusGroup": "群聊",
-      "statusGroupWithCount": "群聊 · {{count}}人",
       "statusOnline": "在线",
       "statusOffline": "离线",
       "statusTyping": "对方正在输入…",
