@@ -62,12 +62,9 @@ import { useFocusReloadGate } from '@/hooks/use-focus-reload-gate';
 import { reuseUnchanged } from '@/utils/structural-sharing';
 import { useAuthStore } from '@/stores/authStore';
 import { GroupBoundNotesReadOnly } from '@/features/notes/components/GroupBoundNotesReadOnly';
-import {
-  CitySectionTitle,
-  GroupNoteSearchField,
-  shouldShowCityTitles,
-} from '@/features/notes/components/GroupNotesFilterParts';
-import { filterGroupNotes, groupNotesByCity } from '@/features/notes/utils/group-notes-by-city';
+import { CitySectionTitle, shouldShowCityTitles } from '@/features/notes/components/GroupNotesFilterParts';
+import { NoteSearchField } from '@/features/notes/components/NoteSearchField';
+import { filterNotesByQuery, groupNotesByCity } from '@/features/notes/utils/group-notes-by-city';
 import {
   NOTE_WORK_STATUS_ICON,
   noteWorkStatusFill,
@@ -374,7 +371,7 @@ function NoteManagementContent() {
   );
   const [noteQuery, setNoteQuery] = useState('');
   const sourceSections = useMemo(
-    () => groupNotesByCity(filterGroupNotes(sourceNotes, noteQuery)),
+    () => groupNotesByCity(filterNotesByQuery(sourceNotes, noteQuery)),
     [noteQuery, sourceNotes],
   );
   const showCityTitles = shouldShowCityTitles(sourceSections);
@@ -736,7 +733,7 @@ function NoteManagementContent() {
           </View>
         </View>
         {sourceNotes.length > 0 ? (
-          <GroupNoteSearchField value={noteQuery} onChangeText={setNoteQuery} />
+          <NoteSearchField value={noteQuery} onChangeText={setNoteQuery} />
         ) : null}
         {notesLoading ? (
           <ActivityIndicator style={s.emptyRow} color={colors.primary} />
@@ -752,7 +749,7 @@ function NoteManagementContent() {
         ) : sourceSections.length === 0 ? (
           <View style={[s.surfaceCard, d.surfaceCard, s.emptyRow]}>
             <Text style={d.empty}>
-              {t('chat.groupManagement.noMatchingNotes', { defaultValue: '没有找到相关笔记' })}
+              {t('notes.searchNoResults', { defaultValue: '没有找到相关笔记' })}
             </Text>
           </View>
         ) : (

@@ -130,15 +130,15 @@ test('searching by address keeps only the matching notes and says so when nothin
     placed('2', '上海', '徐汇店 漕溪北路 8 号'),
   ]);
   await renderView();
-  fireEvent.changeText(screen.getByTestId('group-notes-search'), '南京西路');
+  fireEvent.changeText(screen.getByTestId('note-search'), '南京西路');
   expect(screen.getByText('笔记1:WORKING')).toBeTruthy();
   expect(screen.queryByText('笔记2:WORKING')).toBeNull();
-  fireEvent.changeText(screen.getByTestId('group-notes-search'), '北京');
-  expect(screen.getByText('chat.groupManagement.noMatchingNotes')).toBeTruthy();
+  fireEvent.changeText(screen.getByTestId('note-search'), '北京');
+  expect(screen.getByText('notes.searchNoResults')).toBeTruthy();
 });
 
 test('the search field is hidden while the group has no notes', async () => {
   jest.mocked(fetchGroupBoundNotes).mockResolvedValue([]);
   await renderView();
-  expect(screen.queryByTestId('group-notes-search')).toBeNull();
+  expect(screen.queryByTestId('note-search')).toBeNull();
 });

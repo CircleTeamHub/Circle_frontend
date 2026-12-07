@@ -168,11 +168,11 @@ test('the owner can search the bound notes by address and sees them grouped by c
   const order = screen.getAllByText(/^(上海|杭州|笔记\d)$/).map((node) => node.props.children);
   expect(order).toEqual(['上海', '笔记2', '笔记3', '杭州', '笔记1']);
 
-  fireEvent.changeText(screen.getByTestId('group-notes-search'), '南京西路');
+  fireEvent.changeText(screen.getByTestId('note-search'), '南京西路');
   expect(screen.getByText('笔记2')).toBeTruthy();
   expect(screen.queryByText('笔记3')).toBeNull();
   expect(screen.queryByText('笔记1')).toBeNull();
 
-  fireEvent.changeText(screen.getByTestId('group-notes-search'), '北京');
+  fireEvent.changeText(screen.getByTestId('note-search'), '北京');
   expect(screen.getByText('没有找到相关笔记')).toBeTruthy();
 });

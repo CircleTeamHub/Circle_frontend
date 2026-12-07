@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter, useSegments } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
@@ -14,6 +15,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetModal } from '@/components/ui/bottom-sheet-modal';
 import { keyboardDismissOnDragProps } from '@/components/ui/keyboard-dismiss';
 import { NoteCard } from '@/features/notes/components/NoteCard';
+import { NoteSearchField } from '@/features/notes/components/NoteSearchField';
+import { runNoteBatch } from '@/features/notes/utils/batch-run';
+import { filterNotesByQuery } from '@/features/notes/utils/group-notes-by-city';
+import { toggleId, toggleSelectAll } from '@/features/notes/utils/note-selection';
 import { unlistedDaysLeft } from '@/features/notes/utils/unlisted-retention';
 import type { NoteSummary } from '@/features/notes/types';
 import { useNoteStatusSignalStore } from '@/features/notes/store/use-note-status-signal-store';
@@ -21,7 +26,7 @@ import {
   applyNoteSourceStatusToSummaries,
   withNoteSyncRetry,
 } from '@/features/notes/utils/note-sync';
-import { deleteNote, fetchNotes, getCachedNotes, notesMutatedSince } from '@/services/api/notes';
+import { deleteNote, fetchNotes, getCachedNotes, notesMutatedSince, relistNote } from '@/services/api/notes';
 import { useFocusReloadGate } from '@/hooks/use-focus-reload-gate';
 import { reportHandledFailure } from '@/observability/report-failure';
 import { reuseUnchanged } from '@/utils/structural-sharing';
@@ -30,6 +35,8 @@ import { Radius, Spacing, Typography, useTheme } from '@/theme';
 
 import { getUserProfileScopeFromSegments } from '@/features/user/utils/routes';
 const keyExtractor = (item: NoteSummary) => item.id;
+/** 多选时列表底部要让出底栏(按钮 44 + 上下留白)。 */
+const BOTTOM_BAR_SPACE = 80;
 
 export default function UnlistedNotesScreen() {
   const sessionKey = useAuthStore((state) => state.user?.id ? `${state.user.id}:${state.sessionEpoch}` : null);
@@ -49,6 +56,11 @@ function UnlistedNotesContent() {
   const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [menuNote, setMenuNote] = useState<NoteSummary | null>(null);
+  // 11.16 测试清单第 37 条:搜要上架的笔记、多选后批量上架。
+  const [query, setQuery] = useState('');
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [relisting, setRelisting] = useState(false);
   const mountedRef = useRef(true);
   const refreshInFlightRef = useRef(false);
   const loadSequenceRef = useRef(0);
@@ -161,6 +173,72 @@ function UnlistedNotesContent() {
     [load],
   );
 
+  const visibleNotes = useMemo(() => filterNotesByQuery(notes, query), [notes, query]);
+  const visibleIds = useMemo(() => visibleNotes.map((note) => note.id), [visibleNotes]);
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedSet.has(id));
+  // 刷新后已不在列表里的(别处删了/上架了)不算进这次上架。
+  const relistIds = useMemo(
+    () => notes.filter((note) => selectedSet.has(note.id)).map((note) => note.id),
+    [notes, selectedSet],
+  );
+
+  const enterSelection = useCallback((note?: NoteSummary) => {
+    setSelectionMode(true);
+    setSelectedIds(note ? [note.id] : []);
+  }, []);
+  const exitSelection = useCallback(() => {
+    setSelectionMode(false);
+    setSelectedIds([]);
+  }, []);
+  const handleToggleSelectAll = useCallback(
+    () => setSelectedIds((prev) => toggleSelectAll(prev, visibleIds)),
+    [visibleIds],
+  );
+  const handleCardPress = useCallback(
+    (note: NoteSummary) => {
+      if (selectionMode) setSelectedIds((prev) => toggleId(prev, note.id));
+      else openNote(note);
+    },
+    [openNote, selectionMode],
+  );
+
+  // 逐条 PATCH status=ACTIVE(并发有上限);成功的立刻移出列表,失败的留着选中可直接重试。
+  const handleRelistSelected = useCallback(async () => {
+    if (relisting || relistIds.length === 0) return;
+    const ids = relistIds;
+    ids.forEach((id) => pendingIdsRef.current.add(id));
+    setRelisting(true);
+    const { succeeded, failed } = await runNoteBatch(ids, relistNote);
+    ids.forEach((id) => pendingIdsRef.current.delete(id));
+    if (!mountedRef.current) return;
+    setRelisting(false);
+    if (succeeded.length > 0) {
+      const relisted = new Set(succeeded);
+      setNotes((current) => current.filter((note) => !relisted.has(note.id)));
+      void load().catch((error) => {
+        reportHandledFailure('unlistedNotes', 'refreshAfterMutation', error);
+      });
+    }
+    if (failed.length === 0) {
+      exitSelection();
+      return;
+    }
+    reportHandledFailure(
+      'unlistedNotes',
+      'batchRelist',
+      new Error(`${failed.length} of ${ids.length} relists failed`),
+    );
+    setSelectedIds(failed);
+    Alert.alert(
+      t('notes.alerts.batchFailedTitle', { defaultValue: '部分操作失败' }),
+      t('notes.alerts.batchPartialFailed', {
+        count: failed.length,
+        defaultValue: '有 {{count}} 条笔记操作失败，已保留选中，请重试。',
+      }),
+    );
+  }, [exitSelection, load, relistIds, relisting, t]);
+
   // 删除是软删除：笔记进回收站（30 天后自动清除），与「我的笔记」列表的删除同一个接口。
   const handleDeleteNote = useCallback(() => {
     const note = menuNote;
@@ -210,6 +288,11 @@ function UnlistedNotesContent() {
       handle: { backgroundColor: colors.surfaceBorder },
       sheetDanger: { color: colors.danger },
       daysLeft: { color: colors.textSecondary },
+      pillBtn: { backgroundColor: colors.primaryLight },
+      pillBtnText: { color: colors.link },
+      bottomBar: { backgroundColor: colors.background, borderTopColor: colors.surfaceBorder },
+      relistBtn: { backgroundColor: colors.primary },
+      relistBtnText: { color: colors.white },
     }),
     [colors],
   );
@@ -219,7 +302,14 @@ function UnlistedNotesContent() {
       const daysLeft = unlistedDaysLeft(item.unlistedAt, Date.now());
       return (
         <View>
-          <NoteCard note={item} onPress={openNote} onMorePress={openMenu} />
+          <NoteCard
+            note={item}
+            onPress={handleCardPress}
+            onMorePress={openMenu}
+            onLongPress={selectionMode ? undefined : enterSelection}
+            selectionMode={selectionMode}
+            selected={selectedSet.has(item.id)}
+          />
           {daysLeft === null ? null : (
             <Text style={[s.daysLeft, d.daysLeft]} testID={`unlisted-days-left-${item.id}`}>
               {t('notes.unlistedDaysLeft', { defaultValue: '{{count}} 天后自动删除', count: daysLeft })}
@@ -228,7 +318,7 @@ function UnlistedNotesContent() {
         </View>
       );
     },
-    [d.daysLeft, openMenu, openNote, t],
+    [d.daysLeft, enterSelection, handleCardPress, openMenu, selectedSet, selectionMode, t],
   );
 
   return (
@@ -237,6 +327,33 @@ function UnlistedNotesContent() {
         <Pressable onPress={() => router.back()} hitSlop={8}>
           <Ionicons name="chevron-back" size={24} color={colors.text} />
         </Pressable>
+        <View style={s.headerRight}>
+          {selectionMode ? (
+            <>
+              <Pressable style={[s.pillBtn, d.pillBtn]} onPress={handleToggleSelectAll} accessibilityRole="button">
+                <Text style={[s.pillBtnText, d.pillBtnText]}>
+                  {allVisibleSelected
+                    ? t('notes.selection.clearAll', { defaultValue: '取消全选' })
+                    : t('notes.selection.selectAll', { defaultValue: '全选' })}
+                </Text>
+              </Pressable>
+              <Pressable style={[s.pillBtn, d.pillBtn]} onPress={exitSelection} accessibilityRole="button">
+                <Text style={[s.pillBtnText, d.pillBtnText]}>{t('common.cancel', { defaultValue: '取消' })}</Text>
+              </Pressable>
+            </>
+          ) : notes.length > 0 ? (
+            <Pressable
+              style={[s.pillBtn, d.pillBtn]}
+              onPress={() => enterSelection()}
+              accessibilityRole="button"
+              testID="unlisted-batch-relist"
+            >
+              <Text style={[s.pillBtnText, d.pillBtnText]}>
+                {t('notes.unlistedBatchRelist', { defaultValue: '批量上架' })}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       <Text style={[s.pageTitle, d.title]}>
@@ -244,17 +361,22 @@ function UnlistedNotesContent() {
       </Text>
       <Text style={[s.hint, d.hint]}>
         {t('notes.unlistedAutoDeleteHint', {
-          defaultValue: '下架 60 天后自动删除，期间可随时重新上架；别人仍能看到，显示为「下架」。',
+          defaultValue: '下架 60 天后自动删除，期间可在这里重新上架；别人仍能看到，显示为「下架」。',
         })}
       </Text>
+      {notes.length > 0 ? (
+        <View style={s.searchRow}>
+          <NoteSearchField value={query} onChangeText={setQuery} />
+        </View>
+      ) : null}
 
       <FlatList
-        data={notes}
+        data={visibleNotes}
         keyExtractor={keyExtractor}
         renderItem={renderNote}
         contentContainerStyle={{
           paddingTop: Spacing.md,
-          paddingBottom: insets.bottom + Spacing.xl,
+          paddingBottom: insets.bottom + (selectionMode ? BOTTOM_BAR_SPACE : Spacing.xl),
           gap: Spacing.sm,
         }}
         showsVerticalScrollIndicator={false}
@@ -280,11 +402,31 @@ function UnlistedNotesContent() {
             </View>
           ) : (
             <Text style={[s.emptyText, d.hint]}>
-              {t('notes.empty.noUnlisted', { defaultValue: '暂无已下架笔记' })}
+              {notes.length > 0
+                ? t('notes.searchNoResults', { defaultValue: '没有找到相关笔记' })
+                : t('notes.empty.noUnlisted', { defaultValue: '暂无已下架笔记' })}
             </Text>
           )
         }
       />
+
+      {selectionMode ? (
+        <View style={[s.bottomBar, d.bottomBar, { paddingBottom: insets.bottom + Spacing.sm }]}>
+          <Pressable
+            style={[s.relistBtn, d.relistBtn, relistIds.length === 0 || relisting ? s.btnDisabled : null]}
+            onPress={() => void handleRelistSelected()}
+            disabled={relistIds.length === 0 || relisting}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: relistIds.length === 0 || relisting, busy: relisting }}
+            testID="unlisted-relist-selected"
+          >
+            {relisting ? <ActivityIndicator color={colors.white} /> : null}
+            <Text style={[s.relistBtnText, d.relistBtnText]}>
+              {t('notes.unlistedRelistSelected', { count: relistIds.length, defaultValue: '上架（{{count}}）' })}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <BottomSheetModal
         visible={menuNote != null}
@@ -322,9 +464,37 @@ const s = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: Spacing.lg },
   header: {
     height: 44,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  pillBtn: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.pill,
+  },
+  pillBtnText: { ...Typography.small, fontWeight: '500' },
+  searchRow: { marginTop: Spacing.md },
+  bottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  relistBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 44,
+    borderRadius: Radius.pill,
+    gap: Spacing.sm,
+  },
+  relistBtnText: { ...Typography.body, fontWeight: '600' },
+  btnDisabled: { opacity: 0.5 },
   pageTitle: { ...Typography.h1, marginTop: Spacing.xs },
   hint: { ...Typography.small, marginTop: Spacing.xs },
   daysLeft: { ...Typography.small, marginTop: Spacing.xs, marginLeft: Spacing.md },

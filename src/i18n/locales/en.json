@@ -899,9 +899,7 @@
       "noteOffShelf": "Off shelf",
       "groupNotes": "Group notes",
       "boundNotesHint": "Notes the group owner linked to this group. Their status updates as the owner changes it.",
-      "searchNotesPlaceholder": "Search title, city, address or text",
-      "noCity": "No city",
-      "noMatchingNotes": "No matching notes"
+      "noCity": "No city"
     },
     "groupEvent": {
       "system": "System",
@@ -3242,7 +3240,7 @@
     "interruptedSaved": "Saved {{count}} unfinished edits as notes",
     "resumeInterrupted": "Continue editing the unsaved note",
     "unlistedTitle": "Unlisted notes",
-    "unlistedAutoDeleteHint": "Unlisted notes are deleted after 60 days. Relist them in the group's note management. Others still see them, marked \"Off shelf\".",
+    "unlistedAutoDeleteHint": "Unlisted notes are deleted after 60 days; you can relist them here until then. Others still see them, marked \"Off shelf\".",
     "format": {
       "fullDate": "{{year}}-{{month}}-{{day}} · {{weekday}}",
       "groupOverflow": "{{first}}, {{second}} +{{extra}}",
@@ -3423,7 +3421,11 @@
       "dragHandle": "Drag to reorder",
       "moveToFront": "Move \"{{title}}\" to the top",
       "done": "Done"
-    }
+    },
+    "searchByPlacePlaceholder": "Search title, city, address or text",
+    "searchNoResults": "No matching notes",
+    "unlistedBatchRelist": "Relist",
+    "unlistedRelistSelected": "Relist ({{count}})"
   },
   "search": {
     "loadFriendsFailed": "Failed to load friends, please try again",

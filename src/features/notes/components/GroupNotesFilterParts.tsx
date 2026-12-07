@@ -1,22 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Radius, Spacing, Typography, useTheme } from '@/theme';
+import { Spacing, Typography, useTheme } from '@/theme';
 
 /**
- * 群笔记页(群主「笔记管理」和成员「群笔记」)共用的搜索框和城市分组标题。
+ * 群笔记页(群主「笔记管理」和成员「群笔记」)共用的城市分组标题。
  */
 
 const s = StyleSheet.create({
-  searchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
-    height: 44,
-    gap: Spacing.sm,
-  },
-  searchInput: { flex: 1, ...Typography.bodyRegular },
   sectionTitle: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -27,35 +17,6 @@ const s = StyleSheet.create({
   sectionCity: { ...Typography.body, fontWeight: '700' },
   sectionCount: { ...Typography.small },
 });
-
-interface GroupNoteSearchFieldProps {
-  value: string;
-  onChangeText: (value: string) => void;
-}
-
-export function GroupNoteSearchField({ value, onChangeText }: GroupNoteSearchFieldProps) {
-  const { colors } = useTheme();
-  const { t } = useTranslation();
-  const placeholder = t('chat.groupManagement.searchNotesPlaceholder', {
-    defaultValue: '搜索标题、城市、地址或内容',
-  });
-  return (
-    <View style={[s.searchWrap, { backgroundColor: colors.surface }]}>
-      <Ionicons name="search-outline" size={16} color={colors.textSecondary} />
-      <TextInput
-        style={[s.searchInput, { color: colors.text }]}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textSecondary}
-        value={value}
-        onChangeText={onChangeText}
-        clearButtonMode="while-editing"
-        returnKeyType="search"
-        accessibilityLabel={placeholder}
-        testID="group-notes-search"
-      />
-    </View>
-  );
-}
 
 interface CitySectionTitleProps {
   city: string | null;

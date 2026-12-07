@@ -780,9 +780,7 @@
       "noteOffShelf": "Retirado",
       "groupNotes": "Notas del grupo",
       "boundNotesHint": "Notas que el propietario vinculó a este grupo. Su estado se actualiza cuando el propietario lo cambia.",
-      "searchNotesPlaceholder": "Buscar por título, ciudad, dirección o texto",
-      "noCity": "Sin ciudad",
-      "noMatchingNotes": "No hay notas que coincidan"
+      "noCity": "Sin ciudad"
     },
     "groupEvent": {
       "system": "Sistema",
@@ -1517,7 +1515,7 @@
     "interruptedSaved": "{{count}} ediciones sin terminar se guardaron como notas",
     "resumeInterrupted": "Seguir editando la nota sin guardar",
     "unlistedTitle": "Notas retiradas",
-    "unlistedAutoDeleteHint": "Las notas retiradas se eliminan a los 60 días. Vuelve a publicarlas desde la gestión de notas del grupo. Los demás las siguen viendo, marcadas como «Retirado».",
+    "unlistedAutoDeleteHint": "Las notas retiradas se eliminan a los 60 días; hasta entonces puedes volver a publicarlas aquí. Los demás las siguen viendo, marcadas como «Retirado».",
     "format": {
       "fullDate": "{{day}}/{{month}}/{{year}} · {{weekday}}",
       "groupOverflow": "{{first}}, {{second}} +{{extra}}",
@@ -1698,7 +1696,11 @@
       "dragHandle": "Arrastra para reordenar",
       "moveToFront": "Mover «{{title}}» arriba",
       "done": "Listo"
-    }
+    },
+    "searchByPlacePlaceholder": "Buscar por título, ciudad, dirección o texto",
+    "searchNoResults": "No hay notas que coincidan",
+    "unlistedBatchRelist": "Volver a publicar",
+    "unlistedRelistSelected": "Volver a publicar ({{count}})"
   },
   "tempChats": {
     "title": "Puestos",

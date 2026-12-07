@@ -46,18 +46,21 @@ test('NotesScreen opens a standalone unlisted notes page instead of filtering in
   assert.doesNotMatch(src, /notes\.unlistedAutoDeleteHint/);
 });
 
-test('UnlistedNotesScreen lists unlisted notes and leaves status edits to group management', () => {
+test('UnlistedNotesScreen lists unlisted notes, searches them and relists in batch', () => {
   const screen = read('src/features/notes/screens/UnlistedNotesScreen.tsx');
   const route = read('app/(tabs)/profile/notes/unlisted.tsx');
   const zh = read('src/i18n/locales/zh.json');
 
   assert.match(route, /UnlistedNotesScreen/);
   assert.match(screen, /fetchNotes\(\{ status: 'UNLISTED' \}\)/);
-  assert.doesNotMatch(screen, /relistNote|notes\.actions\.relist|cloud-upload-outline/);
+  // 2026-12-06 测试清单第 37 条:取代 11-25「上架只到群笔记管理」——这里搜索+多选批量上架,单条菜单仍只有删除。
+  assert.match(screen, /notes\.unlistedBatchRelist/);
+  assert.match(screen, /filterNotesByQuery\(notes, query\)/);
+  assert.doesNotMatch(screen, /notes\.actions\.relist/);
   assert.match(screen, /notes\.unlistedAutoDeleteHint/);
   assert.match(screen, /notes\.empty\.noUnlisted/);
   // 语义拍板（2026-11-13，取代 08-16 的「不自动删除」）：下架 60 天后自动删除，回收站取消。
-  assert.match(JSON.parse(zh).notes.unlistedAutoDeleteHint, /下架 60 天后自动删除.*群内的笔记管理/);
+  assert.match(JSON.parse(zh).notes.unlistedAutoDeleteHint, /下架 60 天后自动删除.*在这里重新上架/);
   assert.doesNotMatch(zh, /已下架笔记不会自动删除/);
   assert.match(zh, /上架/);
 });

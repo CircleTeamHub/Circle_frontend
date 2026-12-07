@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterGroupNotes, groupNotesByCity } from './group-notes-by-city.ts';
+import { filterNotesByQuery, groupNotesByCity } from './group-notes-by-city.ts';
 
 // 11.16 测试清单第 32 条:群笔记页要能按地址搜、按城市分组。
 
@@ -16,7 +16,7 @@ const ids = (notes: { id: string }[]) => notes.map((item) => item.id);
 
 test('an empty query keeps every note in its original order', () => {
   const notes = [note('a', '上海'), note('b', null)];
-  assert.deepEqual(ids(filterGroupNotes(notes, '  ')), ['a', 'b']);
+  assert.deepEqual(ids(filterNotesByQuery(notes, '  ')), ['a', 'b']);
 });
 
 test('the query matches title, city, address and text, ignoring case', () => {
@@ -27,10 +27,10 @@ test('the query matches title, city, address and text, ignoring case', () => {
     note('text', null, { contentPreview: '周六下午开场' }),
     note('none', '北京'),
   ];
-  assert.deepEqual(ids(filterGroupNotes(notes, 'badminton')), ['title']);
-  assert.deepEqual(ids(filterGroupNotes(notes, '杭州')), ['city']);
-  assert.deepEqual(ids(filterGroupNotes(notes, '南京西路')), ['address']);
-  assert.deepEqual(ids(filterGroupNotes(notes, '周六')), ['text']);
+  assert.deepEqual(ids(filterNotesByQuery(notes, 'badminton')), ['title']);
+  assert.deepEqual(ids(filterNotesByQuery(notes, '杭州')), ['city']);
+  assert.deepEqual(ids(filterNotesByQuery(notes, '南京西路')), ['address']);
+  assert.deepEqual(ids(filterNotesByQuery(notes, '周六')), ['text']);
 });
 
 test('cities with more notes come first and notes without a city come last', () => {

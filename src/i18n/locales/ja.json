@@ -776,9 +776,7 @@
       "noteOffShelf": "掲載停止",
       "groupNotes": "グループのノート",
       "boundNotesHint": "グループのオーナーがこのグループに関連付けたノートです。状態はオーナーの設定に合わせて更新されます。",
-      "searchNotesPlaceholder": "タイトル・都市・住所・本文で検索",
-      "noCity": "都市未設定",
-      "noMatchingNotes": "該当するノートがありません"
+      "noCity": "都市未設定"
     },
     "groupEvent": {
       "system": "システム",
@@ -1511,7 +1509,7 @@
     "interruptedSaved": "保存しきれなかった編集 {{count}} 件をノートとして保存しました",
     "resumeInterrupted": "未保存のノートの編集を続ける",
     "unlistedTitle": "非公開のノート",
-    "unlistedAutoDeleteHint": "掲載停止のノートは60日後に自動で削除されます。再掲載はグループのノート管理から行ってください。他の人には「掲載停止」と表示されます。",
+    "unlistedAutoDeleteHint": "掲載停止のノートは60日後に自動で削除されます。それまではここから再掲載できます。他の人には「掲載停止」と表示されます。",
     "format": {
       "fullDate": "{{year}}年{{month}}月{{day}}日 · {{weekday}}",
       "groupOverflow": "{{first}}、{{second}} +{{extra}}",
@@ -1692,7 +1690,11 @@
       "dragHandle": "ドラッグして並べ替え",
       "moveToFront": "「{{title}}」を先頭へ移動",
       "done": "完了"
-    }
+    },
+    "searchByPlacePlaceholder": "タイトル・都市・住所・本文で検索",
+    "searchNoResults": "該当するノートがありません",
+    "unlistedBatchRelist": "まとめて再掲載",
+    "unlistedRelistSelected": "再掲載（{{count}}）"
   },
   "tempChats": {
     "title": "座席",

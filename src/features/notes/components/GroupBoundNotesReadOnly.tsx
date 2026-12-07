@@ -3,18 +3,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import {
-  CitySectionTitle,
-  GroupNoteSearchField,
-  shouldShowCityTitles,
-} from '@/features/notes/components/GroupNotesFilterParts';
+import { CitySectionTitle, shouldShowCityTitles } from '@/features/notes/components/GroupNotesFilterParts';
+import { NoteSearchField } from '@/features/notes/components/NoteSearchField';
 import { NoteCard, type NoteSourceTarget } from '@/features/notes/components/NoteCard';
 import {
   type NoteSourceStatusChange,
   useNoteStatusSignalStore,
 } from '@/features/notes/store/use-note-status-signal-store';
 import type { NoteSummary } from '@/features/notes/types';
-import { filterGroupNotes, groupNotesByCity } from '@/features/notes/utils/group-notes-by-city';
+import { filterNotesByQuery, groupNotesByCity } from '@/features/notes/utils/group-notes-by-city';
 import { applyNoteSourceStatusToSummaries } from '@/features/notes/utils/note-sync';
 import { reportHandledFailure } from '@/observability/report-failure';
 import { getApiErrorMessage } from '@/services/api/errors';
@@ -55,7 +52,7 @@ export function GroupBoundNotesReadOnly({
   const [query, setQuery] = useState('');
   const sections = useMemo(
     () =>
-      groupNotesByCity(filterGroupNotes(notes, query)).map((section) => ({
+      groupNotesByCity(filterNotesByQuery(notes, query)).map((section) => ({
         ...section,
         data: section.notes,
       })),
@@ -156,7 +153,7 @@ export function GroupBoundNotesReadOnly({
               defaultValue: '群主关联到本群的笔记，状态会随群主的设置实时更新。',
             })}
           </Text>
-          {notes.length > 0 ? <GroupNoteSearchField value={query} onChangeText={setQuery} /> : null}
+          {notes.length > 0 ? <NoteSearchField value={query} onChangeText={setQuery} /> : null}
         </View>
       }
       renderSectionHeader={({ section }) =>
@@ -175,7 +172,7 @@ export function GroupBoundNotesReadOnly({
         <View style={s.center}>
           <Text style={[s.centerText, { color: colors.textSecondary }]}>
             {searching
-              ? t('chat.groupManagement.noMatchingNotes', { defaultValue: '没有找到相关笔记' })
+              ? t('notes.searchNoResults', { defaultValue: '没有找到相关笔记' })
               : t('chat.groupManagement.noSourceNotes', { defaultValue: '本群还没有关联笔记' })}
           </Text>
         </View>
