@@ -4369,7 +4369,6 @@
     "operator": "Operator",
     "detail": "Details",
     "events": {
-      "created": "Group created",
       "joined": "Joined group",
       "left": "Left group",
       "removed": "Removed from group",
@@ -4377,7 +4376,6 @@
       "silenced": "Member muted",
       "unsilenced": "Member unmuted",
       "ownerTransferred": "Ownership transferred",
-      "historyCleared": "History cleared",
       "muteAll": "Group mute setting",
       "policy": "Group policy changed",
       "application": "Join request",

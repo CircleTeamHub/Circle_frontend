@@ -4369,7 +4369,6 @@
     "operator": "Operador",
     "detail": "Detalles",
     "events": {
-      "created": "Grupo creado",
       "joined": "Se unió al grupo",
       "left": "Salió del grupo",
       "removed": "Expulsado del grupo",
@@ -4377,7 +4376,6 @@
       "silenced": "Miembro silenciado",
       "unsilenced": "Silencio desactivado",
       "ownerTransferred": "Propiedad transferida",
-      "historyCleared": "Historial borrado",
       "muteAll": "Silencio del grupo",
       "policy": "Permisos del grupo",
       "application": "Solicitud de ingreso",

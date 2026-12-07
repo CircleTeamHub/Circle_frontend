@@ -4360,7 +4360,6 @@
     "operator": "처리자",
     "detail": "상세",
     "events": {
-      "created": "그룹 생성",
       "joined": "그룹 가입",
       "left": "그룹 탈퇴",
       "removed": "멤버 내보내기",
@@ -4368,7 +4367,6 @@
       "silenced": "멤버 음소거",
       "unsilenced": "음소거 해제",
       "ownerTransferred": "그룹장 양도",
-      "historyCleared": "기록 삭제",
       "muteAll": "전체 음소거 설정",
       "policy": "그룹 권한 변경",
       "application": "가입 신청",

@@ -4360,7 +4360,6 @@
     "operator": "操作人",
     "detail": "详情",
     "events": {
-      "created": "创建群聊",
       "joined": "加入群聊",
       "left": "退出群聊",
       "removed": "踢出群聊",
@@ -4368,7 +4367,6 @@
       "silenced": "成员禁言",
       "unsilenced": "解除禁言",
       "ownerTransferred": "转让群主",
-      "historyCleared": "清空群记录",
       "muteAll": "全员禁言设置",
       "policy": "群权限变更",
       "application": "入群申请",

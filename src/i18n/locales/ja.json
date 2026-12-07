@@ -4360,7 +4360,6 @@
     "operator": "操作者",
     "detail": "詳細",
     "events": {
-      "created": "グループ作成",
       "joined": "グループ参加",
       "left": "グループ退会",
       "removed": "メンバー削除",
@@ -4368,7 +4367,6 @@
       "silenced": "発言禁止",
       "unsilenced": "発言禁止解除",
       "ownerTransferred": "オーナー譲渡",
-      "historyCleared": "履歴削除",
       "muteAll": "全員の発言設定",
       "policy": "権限変更",
       "application": "参加申請",
