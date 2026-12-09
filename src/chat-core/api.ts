@@ -739,10 +739,11 @@ export function updateGroupWelcomeText(
 export function replaceGroupAutoReplies(
   conversationId: string,
   rules: { keyword: string; replyText: string }[],
+  replyRevision: string,
 ): Promise<ChatGroupAutoMessagesDto> {
   return apiClient<ChatGroupAutoMessagesDto>(
     `/chat/conversations/${conversationId}/auto-messages/replies`,
-    { method: 'PUT', body: { rules } },
+    { method: 'PUT', body: { rules, replyRevision } },
   );
 }
 

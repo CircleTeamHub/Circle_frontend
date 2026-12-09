@@ -53,7 +53,7 @@ test('api calls the agreed auto-message endpoints', () => {
   const api = read('src/chat-core/api.ts');
   assert.match(api, /\/chat\/conversations\/\$\{conversationId\}\/auto-messages`/);
   assert.match(api, /\/auto-messages\/welcome`,\s*\{ method: 'PUT', body: \{ text \} \}/);
-  assert.match(api, /\/auto-messages\/replies`,\s*\{ method: 'PUT', body: \{ rules \} \}/);
+  assert.match(api, /\/auto-messages\/replies`,\s*\{ method: 'PUT', body: \{ rules, replyRevision \} \}/);
 });
 
 test('auto-message i18n keys exist in every locale', () => {
@@ -97,10 +97,11 @@ test(
     const dto = backend('src/chat/dto/group-auto-messages.dto.ts');
     assert.match(dto, /\btext!: string;/);
     assert.match(dto, /\brules!: GroupAutoReplyRuleDto\[\];/);
+    assert.match(dto, /\breplyRevision!: string;/);
     assert.match(dto, /\bkeyword!: string;/);
     assert.match(dto, /\breplyText!: string;/);
     const types = backend('src/chat/chat.types.ts');
-    assert.match(types, /interface ChatGroupAutoMessagesDto \{[\s\S]*?welcomeText: string;[\s\S]*?autoReplies: \{ id: string; keyword: string; replyText: string \}\[\];/);
+    assert.match(types, /interface ChatGroupAutoMessagesDto \{[\s\S]*?welcomeText: string;[\s\S]*?autoReplies: \{ id: string; keyword: string; replyText: string \}\[\];\s+replyRevision: string;/);
     // 前端的长度/条数上限必须与后端一致,否则前端放行的内容会被后端 400。
     const service = backend('src/chat/chat-group-auto-message.service.ts');
     const limits = fs.readFileSync(path.join(process.cwd(), 'src/features/chat/group-auto-messages.ts'), 'utf8');

@@ -4383,6 +4383,8 @@
     }
   },
   "groupAutoMessages": {
+    "replyConflict": "Another admin updated the rules. Review the latest rules before saving again.",
+    "ruleChanged": "This rule was changed or deleted. Close the editor to see the latest rules.",
     "section": "Auto messages",
     "welcomeTitle": "Welcome message",
     "welcomeEntryHint": "Greets and @mentions new members",

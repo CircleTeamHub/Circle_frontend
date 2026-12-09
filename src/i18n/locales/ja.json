@@ -4374,6 +4374,8 @@
     }
   },
   "groupAutoMessages": {
+    "replyConflict": "ほかの管理者がルールを更新しました。最新のルールを確認してから保存してください。",
+    "ruleChanged": "このルールは変更または削除されました。編集画面を閉じて最新のルールを確認してください。",
     "section": "自動メッセージ",
     "welcomeTitle": "参加時のあいさつ",
     "welcomeEntryHint": "新メンバーの参加時に自動で@します",

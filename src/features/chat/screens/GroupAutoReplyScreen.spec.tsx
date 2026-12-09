@@ -61,6 +61,9 @@ jest.mock('@/components/ui/nav-header', () => {
 const fetchMock = fetchGroupAutoMessages as jest.MockedFunction<typeof fetchGroupAutoMessages>;
 const replaceMock = replaceGroupAutoReplies as jest.MockedFunction<typeof replaceGroupAutoReplies>;
 
+const REVISION = 'a'.repeat(64);
+const NEXT_REVISION = 'b'.repeat(64);
+
 const RULES: ChatGroupAutoReplyRuleDto[] = [
   { id: 'r1', keyword: 'price', replyText: '价格见群公告' },
   { id: 'r2', keyword: '地址', replyText: '上海市' },
@@ -69,6 +72,7 @@ const RULES: ChatGroupAutoReplyRuleDto[] = [
 function echoReplace() {
   replaceMock.mockImplementation(async (_id, rules) => ({
     welcomeText: '',
+    replyRevision: NEXT_REVISION,
     autoReplies: rules.map((rule, index) => ({ id: `n${index}`, ...rule })),
   }));
 }
@@ -80,7 +84,7 @@ async function renderLoaded() {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  fetchMock.mockResolvedValue({ welcomeText: '', autoReplies: RULES });
+  fetchMock.mockResolvedValue({ welcomeText: '', autoReplies: RULES, replyRevision: REVISION });
   echoReplace();
 });
 
@@ -92,7 +96,7 @@ it('loads and lists the rules', async () => {
 });
 
 it('shows the empty state when no rules exist', async () => {
-  fetchMock.mockResolvedValue({ welcomeText: '', autoReplies: [] });
+  fetchMock.mockResolvedValue({ welcomeText: '', autoReplies: [], replyRevision: REVISION });
   render(<GroupAutoReplyScreen />);
   expect(await screen.findByText('还没有自动回复规则')).toBeTruthy();
 });
@@ -109,7 +113,7 @@ it('adds a trimmed rule and saves the whole list', async () => {
     { keyword: 'price', replyText: '价格见群公告' },
     { keyword: '地址', replyText: '上海市' },
     { keyword: '营业时间', replyText: '每天 9 点到 21 点' },
-  ]);
+  ], REVISION);
   expect(await screen.findByText('营业时间')).toBeTruthy();
   expect(screen.queryByTestId('auto-reply-form-save')).toBeNull();
 });
@@ -125,7 +129,7 @@ it('edits a rule in place, keeping its own keyword legal', async () => {
   await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('group-1', [
     { keyword: 'PRICE', replyText: '私聊群主' },
     { keyword: '地址', replyText: '上海市' },
-  ]));
+  ], REVISION));
 });
 
 it('deletes a rule after confirmation', async () => {
@@ -141,7 +145,7 @@ it('deletes a rule after confirmation', async () => {
 
   await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('group-1', [
     { keyword: 'price', replyText: '价格见群公告' },
-  ]));
+  ], REVISION));
   await waitFor(() => expect(screen.queryByText('地址')).toBeNull());
   alertSpy.mockRestore();
 });
@@ -185,9 +189,38 @@ it('shows save failures through getApiErrorMessage and keeps the old list', asyn
   expect(screen.queryByTestId('auto-reply-rule-n2')).toBeNull();
 });
 
+it('reloads newer rules after a conflict and keeps the draft for review', async () => {
+  const { ApiError } = jest.requireActual<typeof import('@/services/api/api-error')>('@/services/api/api-error');
+  replaceMock.mockRejectedValueOnce(new ApiError('stale', { status: 409 }));
+  await renderLoaded();
+  fetchMock.mockResolvedValue({
+    welcomeText: '',
+    autoReplies: [...RULES, { id: 'r3', keyword: 'newer', replyText: 'new reply' }],
+    replyRevision: NEXT_REVISION,
+  });
+  fireEvent.press(screen.getByTestId('group-auto-reply-add'));
+  fireEvent.changeText(screen.getByTestId('auto-reply-form-keyword'), 'draft');
+  fireEvent.changeText(screen.getByTestId('auto-reply-form-reply'), 'draft reply');
+  fireEvent.press(screen.getByTestId('auto-reply-form-save'));
+
+  expect(await screen.findByText('规则已被其他管理员更新，请确认后重新保存。')).toBeTruthy();
+  expect(screen.getByText('newer')).toBeTruthy();
+  expect(screen.getByTestId('auto-reply-form-keyword').props.value).toBe('draft');
+  expect(replaceMock).toHaveBeenCalledTimes(1);
+  fireEvent.press(screen.getByTestId('auto-reply-form-save'));
+
+  await waitFor(() => expect(replaceMock).toHaveBeenLastCalledWith('group-1', [
+    { keyword: 'price', replyText: '价格见群公告' },
+    { keyword: '地址', replyText: '上海市' },
+    { keyword: 'newer', replyText: 'new reply' },
+    { keyword: 'draft', replyText: 'draft reply' },
+  ], NEXT_REVISION));
+});
+
 it('disables adding once 20 rules exist', async () => {
   fetchMock.mockResolvedValue({
     welcomeText: '',
+    replyRevision: REVISION,
     autoReplies: Array.from({ length: 20 }, (_, index) => ({
       id: `k${index}`,
       keyword: index === 0 ? 'price' : `词${index}`,

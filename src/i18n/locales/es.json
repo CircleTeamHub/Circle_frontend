@@ -4383,6 +4383,8 @@
     }
   },
   "groupAutoMessages": {
+    "replyConflict": "Otro administrador actualizó las reglas. Revísalas antes de volver a guardar.",
+    "ruleChanged": "Esta regla cambió o se eliminó. Cierra el editor para ver las reglas actuales.",
     "section": "Mensajes automáticos",
     "welcomeTitle": "Mensaje de bienvenida",
     "welcomeEntryHint": "Menciona a los nuevos miembros al unirse",

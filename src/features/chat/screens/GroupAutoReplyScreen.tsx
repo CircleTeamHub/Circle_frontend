@@ -16,6 +16,7 @@ import {
   findAutoReplyDraftError,
 } from '@/features/chat/group-auto-messages';
 import { useGroupAutoMessages } from '@/features/chat/hooks/use-group-auto-messages';
+import { ApiError } from '@/services/api/api-error';
 import { getApiErrorMessage } from '@/services/api/errors';
 import { reportHandledFailure } from '@/observability/report-failure';
 import { useAuthStore } from '@/stores/authStore';
@@ -69,11 +70,12 @@ export default function GroupAutoReplyScreen() {
   const conversationID = typeof params.conversationID === 'string' ? params.conversationID : '';
   const { settings, loading, loadError, reload, applySettings } = useGroupAutoMessages(conversationID);
   const rules = settings?.autoReplies ?? EMPTY_RULES;
+  const replyRevision = settings?.replyRevision;
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
-  const canAdd = settings !== null && !saving && rules.length < AUTO_REPLY_MAX_RULES;
+  const canAdd = replyRevision !== undefined && !saving && rules.length < AUTO_REPLY_MAX_RULES;
 
   const d = useMemo(() => ({
     container: { backgroundColor: colors.background, paddingTop: insets.top },
@@ -87,23 +89,31 @@ export default function GroupAutoReplyScreen() {
   }), [colors, insets.bottom, insets.top]);
 
   /** 整表 PUT;成功用服务端回包覆盖本地列表。 */
-  const persist = useCallback(async (payload: AutoReplyDraft[]): Promise<string | null> => {
+  const persist = useCallback(async (
+    payload: AutoReplyDraft[],
+    revision: string | undefined,
+  ): Promise<string | null> => {
+    const fallback = t('groupAutoMessages.replySaveFailed', { defaultValue: '自动回复保存失败' });
+    if (revision === undefined) return fallback;
     const epoch = useAuthStore.getState().sessionEpoch;
     setSaving(true);
     try {
-      const next = await replaceGroupAutoReplies(conversationID, payload);
+      const next = await replaceGroupAutoReplies(conversationID, payload, revision);
       if (useAuthStore.getState().sessionEpoch === epoch) applySettings(next);
       return null;
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        if (useAuthStore.getState().sessionEpoch === epoch) await reload();
+        return t('groupAutoMessages.replyConflict', {
+          defaultValue: '规则已被其他管理员更新，请确认后重新保存。',
+        });
+      }
       reportHandledFailure('groupAutoMessages', 'saveReplies', error);
-      return getApiErrorMessage(
-        error,
-        t('groupAutoMessages.replySaveFailed', { defaultValue: '自动回复保存失败' }),
-      );
+      return getApiErrorMessage(error, fallback);
     } finally {
       setSaving(false);
     }
-  }, [applySettings, conversationID, t]);
+  }, [applySettings, conversationID, reload, t]);
 
   const openEditor = useCallback((rule: ChatGroupAutoReplyRuleDto | null) => {
     setFormError(null);
@@ -118,6 +128,12 @@ export default function GroupAutoReplyScreen() {
 
   const handleSubmit = useCallback(async (draft: AutoReplyDraft) => {
     if (!editor || saving) return;
+    if (editor.editingId !== null && !rules.some((rule) => rule.id === editor.editingId)) {
+      setFormError(t('groupAutoMessages.ruleChanged', {
+        defaultValue: '这条规则已修改或删除，请关闭编辑后查看最新规则。',
+      }));
+      return;
+    }
     const invalid = findAutoReplyDraftError(draft, rules, editor.editingId);
     if (invalid) {
       setFormError(
@@ -130,10 +146,10 @@ export default function GroupAutoReplyScreen() {
       return;
     }
     setFormError(null);
-    const failure = await persist(buildAutoReplyPayload(rules, draft, editor.editingId));
+    const failure = await persist(buildAutoReplyPayload(rules, draft, editor.editingId), replyRevision);
     if (failure) setFormError(failure);
     else setEditor(null);
-  }, [editor, persist, rules, saving, t]);
+  }, [editor, persist, replyRevision, rules, saving, t]);
 
   const handleDelete = useCallback((rule: ChatGroupAutoReplyRuleDto) => {
     Alert.alert(
@@ -149,12 +165,12 @@ export default function GroupAutoReplyScreen() {
             const payload = rules
               .filter((item) => item.id !== rule.id)
               .map(({ keyword, replyText }) => ({ keyword, replyText }));
-            void persist(payload).then(setListError);
+            void persist(payload, replyRevision).then(setListError);
           },
         },
       ],
     );
-  }, [persist, rules, t]);
+  }, [persist, replyRevision, rules, t]);
 
   const header = (
     <View style={s.sectionHeader}>

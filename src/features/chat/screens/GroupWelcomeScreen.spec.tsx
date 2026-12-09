@@ -58,7 +58,7 @@ const updateMock = updateGroupWelcomeText as jest.MockedFunction<typeof updateGr
 
 beforeEach(() => {
   jest.clearAllMocks();
-  fetchMock.mockResolvedValue({ welcomeText: '欢迎新朋友', autoReplies: [] });
+  fetchMock.mockResolvedValue({ welcomeText: '欢迎新朋友', autoReplies: [], replyRevision: 'a'.repeat(64) });
 });
 
 it('loads the current welcome text into the editor', async () => {
@@ -69,7 +69,7 @@ it('loads the current welcome text into the editor', async () => {
 });
 
 it('trims the text before saving and goes back on success', async () => {
-  updateMock.mockResolvedValue({ welcomeText: '大家好', autoReplies: [] });
+  updateMock.mockResolvedValue({ welcomeText: '大家好', autoReplies: [], replyRevision: 'a'.repeat(64) });
   render(<GroupWelcomeScreen />);
   await waitFor(() => expect(screen.getByTestId('group-welcome-input').props.value).toBe('欢迎新朋友'));
 
@@ -81,7 +81,7 @@ it('trims the text before saving and goes back on success', async () => {
 });
 
 it('saves an empty string to turn the welcome message off', async () => {
-  updateMock.mockResolvedValue({ welcomeText: '', autoReplies: [] });
+  updateMock.mockResolvedValue({ welcomeText: '', autoReplies: [], replyRevision: 'a'.repeat(64) });
   render(<GroupWelcomeScreen />);
   await waitFor(() => expect(screen.getByTestId('group-welcome-input').props.value).toBe('欢迎新朋友'));
 

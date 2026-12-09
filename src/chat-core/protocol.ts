@@ -627,6 +627,7 @@ export interface ChatGroupAutoMessagesDto {
   /** 入群欢迎语;空串 = 关闭。 */
   welcomeText: string;
   autoReplies: ChatGroupAutoReplyRuleDto[];
+  replyRevision: string;
 }
 
 /** 禁言/解除禁言的响应:目标成员的最新禁言状态。 */

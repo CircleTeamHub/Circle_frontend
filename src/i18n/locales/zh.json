@@ -4374,6 +4374,8 @@
     }
   },
   "groupAutoMessages": {
+    "replyConflict": "规则已被其他管理员更新，请确认后重新保存。",
+    "ruleChanged": "这条规则已修改或删除，请关闭编辑后查看最新规则。",
     "section": "自动消息",
     "welcomeTitle": "入群欢迎语",
     "welcomeEntryHint": "新成员进群时自动 @ 对方",
