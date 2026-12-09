@@ -91,6 +91,21 @@ test('web capture uses the available zero-duration frame without seeking', async
   expect(fake.context.drawImage).toHaveBeenCalledTimes(1);
 });
 
+test('web capture requests a signed remote video with anonymous CORS before loading it', async () => {
+  const fake = createFakeDocument();
+  const video = Object.assign(fake.video, { crossOrigin: null as string | null });
+  const requestSource = jest.fn(() => video.crossOrigin);
+  Object.defineProperty(video, 'src', { set: requestSource });
+  const capture = captureVideoFrame('https://media.example.test/video.mp4?signature=test', fake.document as never);
+
+  video.emit('loadedmetadata');
+  video.emit('seeked');
+
+  await expect(capture).resolves.toBe('data:image/jpeg;base64,captured-frame');
+  expect(requestSource).toHaveBeenCalledWith('https://media.example.test/video.mp4?signature=test');
+  expect(requestSource).toHaveReturnedWith('anonymous');
+});
+
 test('web capture seeks a nonzero frame and cleans up error or timeout fallbacks', async () => {
   jest.useFakeTimers();
   const fake = createFakeDocument();
