@@ -18,7 +18,9 @@ export const useUserAppearanceStore = create<UserAppearanceState>(() => ({
   refreshTick: 0,
 }));
 
-const BATCH_DELAY_MS = 60;
+// 快速滑动列表时每几帧就有一批新行来要外观：窗口太短（原来 60ms）连滑两秒就用完
+// 后端 /user/appearances 每分钟 30 次的额度，之后的头像框要等下一轮巡检才补上。
+const BATCH_DELAY_MS = 250;
 const MAX_IDS_PER_REQUEST = 200;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_FETCH_RETRIES = 3;

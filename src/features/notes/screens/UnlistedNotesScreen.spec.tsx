@@ -115,12 +115,38 @@ test('a failed delete keeps the row and tells the user', async () => {
   } finally { alert.mockRestore(); }
 });
 
-test('the per-note menu only offers delete; relisting goes through batch selection', async () => {
+test.each([null, 'source-group'])('relists a note with source group %s even if refreshing the list fails', async (sourceConversationID) => {
+  jest.mocked(fetchNotes).mockReset().mockResolvedValueOnce([{ ...note, sourceConversationID }] as never);
+  jest.mocked(fetchNotes).mockRejectedValueOnce(new Error('offline'));
+  jest.mocked(relistNote).mockResolvedValueOnce(undefined);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   render(<UnlistedNotesScreen />);
-  fireEvent.press(await screen.findByLabelText('more:n1'));
-  expect(screen.getByLabelText('notes.actions.delete')).toBeTruthy();
-  expect(screen.queryByLabelText('notes.actions.relist')).toBeNull();
-  expect(relistNote).not.toHaveBeenCalled();
+  try {
+    fireEvent.press(await screen.findByLabelText('more:n1'));
+    expect(screen.getByLabelText('notes.actions.delete')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('notes.actions.relist'));
+    });
+    expect(relistNote).toHaveBeenCalledWith('n1');
+    expect(screen.queryByLabelText('more:n1')).toBeNull();
+    expect(alert).not.toHaveBeenCalled();
+    expect(reportHandledFailure).toHaveBeenCalledWith('unlistedNotes', 'refreshAfterMutation', expect.any(Error));
+  } finally { alert.mockRestore(); }
+});
+
+test('keeps a note available for retry when relisting fails', async () => {
+  jest.mocked(relistNote).mockRejectedValueOnce(new Error('offline'));
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  render(<UnlistedNotesScreen />);
+  try {
+    fireEvent.press(await screen.findByLabelText('more:n1'));
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('notes.actions.relist'));
+    });
+    expect(alert).toHaveBeenCalledWith('notes.alerts.relistFailedTitle', 'common.retryLater');
+    fireEvent.press(screen.getByLabelText('more:n1'));
+    expect(screen.getByLabelText('notes.actions.relist')).toBeTruthy();
+  } finally { alert.mockRestore(); }
 });
 
 test('an initial unlisted load failure is observable', async () => {
@@ -166,6 +192,26 @@ test('selected notes are relisted together and leave the list', async () => {
   expect(screen.queryByText('笔记B')).toBeNull();
   expect(screen.getByText('笔记C')).toBeTruthy();
   expect(screen.queryByTestId('unlisted-relist-selected')).toBeNull();
+});
+
+test('batch relisting skips a note whose individual relist is still pending', async () => {
+  let finishIndividual!: () => void;
+  jest.mocked(fetchNotes).mockReset()
+    .mockResolvedValueOnce([unlisted('a', '笔记A'), unlisted('b', '笔记B')] as never)
+    .mockResolvedValueOnce([unlisted('a', '笔记A')] as never)
+    .mockResolvedValue([]);
+  jest.mocked(relistNote)
+    .mockImplementationOnce(() => new Promise((resolve) => { finishIndividual = resolve; }))
+    .mockResolvedValue(undefined);
+  render(<UnlistedNotesScreen />);
+  fireEvent.press(await screen.findByLabelText('more:a'));
+  fireEvent.press(screen.getByLabelText('notes.actions.relist'));
+  fireEvent.press(screen.getByTestId('unlisted-batch-relist'));
+  fireEvent.press(screen.getByText('notes.selection.selectAll'));
+  await act(async () => { fireEvent.press(screen.getByTestId('unlisted-relist-selected')); });
+  await act(async () => { finishIndividual(); });
+
+  expect(jest.mocked(relistNote).mock.calls).toEqual([['a'], ['b']]);
 });
 
 test('select all only takes the notes the search shows', async () => {

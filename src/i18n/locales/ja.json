@@ -2310,18 +2310,11 @@
       "signedAt": "{{time}}に応募",
       "noSigners": "まだ応募者はいません",
       "loadFailed": "応募リストを読み込めませんでした。再試行してください",
-      "searchPlaceholder": "応募者を検索",
-      "noSearchResults": "一致する応募者なし",
-      "recognitionSelectionSummary": "{{count}}/{{max}}選択",
       "recognitionFull": "いいねの枠がいっぱいです",
       "recognizedTag": "いいね済み",
-      "recognitionSubmit": "いいね",
-      "recognitionSubmitting": "送信中",
-      "recognitionLimitTitle": "最大3人まで",
-      "recognitionLimitMessage": "各アクティビティで最大3人の応募者にいいねできます。",
-      "recognitionSuccessTitle": "いいねを送りました",
-      "recognitionSuccessMessage": "{{count}}人の応募者にいいねしました。",
-      "recognitionFailedTitle": "送信に失敗しました"
+      "recognitionFailedTitle": "いいねできませんでした",
+      "recognitionRemaining": "あと {{count}} 人にいいねできます",
+      "recognitionLike": "{{name}} にいいね"
     },
     "chatChannelName": "チャットメッセージ",
     "chatChannelDescription": "友だちやグループからの新着メッセージ",
@@ -2331,11 +2324,43 @@
       "tabInteractive": "やりとり",
       "tabFriendsGroups": "友だち・グループ",
       "tabSystem": "システム",
-      "emptySubtitle": "やりとり・グループ・システムの通知がここに表示されます",
-      "newFriends": "新しい友だち",
-      "newFriendsHint": "友だち申請とグループ参加申請",
+      "emptySubtitle": "リアクション、友だち申請、グループチャット、システム通知がここに表示されます",
       "unnamedGroup": "グループチャット",
-      "unnamedCircle": "サークル"
+      "unnamedCircle": "サークル",
+      "request": {
+        "accept": "承認",
+        "approve": "許可",
+        "friend": {
+          "received": "友だち申請が届きました",
+          "sent": "友だち申請を送りました",
+          "acceptedByOther": "友だち申請が承認されました",
+          "rejectedByOther": "友だち申請が拒否されました",
+          "acceptedByMe": "友だち申請を承認しました",
+          "rejectedByMe": "友だち申請を拒否しました",
+          "withdrawnByOther": "友だち申請が取り消されました",
+          "other": "新しい友だちアクティビティ"
+        },
+        "group": {
+          "applied": "{{name}} がグループへの参加を申請しました",
+          "appliedByMe": "グループへの参加を申請しました"
+        },
+        "status": {
+          "waiting": "承認待ち",
+          "added": "追加済み",
+          "rejected": "拒否済み",
+          "withdrawn": "取り消し済み"
+        },
+        "groupStatus": {
+          "INVITED": "招待中",
+          "PENDING": "審査中",
+          "JOINED": "参加済み",
+          "LEFT": "退出済み",
+          "DECLINED": "辞退済み",
+          "REJECTED": "不承認",
+          "EXPIRED": "期限切れ",
+          "CANCELLED": "取り消し済み"
+        }
+      }
     }
   },
   "search": {

@@ -1,0 +1,302 @@
+diff --git a/node_modules/react-native-web/dist/cjs/modules/useElementLayout/index.js b/node_modules/react-native-web/dist/cjs/modules/useElementLayout/index.js
+index f302870..38261e1 100644
+--- a/node_modules/react-native-web/dist/cjs/modules/useElementLayout/index.js
++++ b/node_modules/react-native-web/dist/cjs/modules/useElementLayout/index.js
+@@ -16,41 +16,118 @@ var _canUseDom = _interopRequireDefault(require("../canUseDom"));
+  */
+ 
+ var DOM_LAYOUT_HANDLER_NAME = '__reactLayoutHandler';
++var DOM_LAST_LAYOUT_NAME = '__reactLastLayout';
+ var didWarn = !_canUseDom.default;
+ var resizeObserver = null;
++// node -> latest measured layout. A Map, so a second delivery before the flush
++// replaces the first instead of queueing behind it.
++var pendingLayouts = new Map();
++var flushScheduled = false;
++
++// [windnote patch] Sum of an element's own offset plus everything its offsetParent
++// chain contributes, memoised for one ResizeObserver delivery. Upstream walked the
++// whole chain again for every node and for its parent.
++function innerOrigin(node, cache) {
++  if (node == null || node.nodeType !== 1) {
++    return null;
++  }
++  var cached = cache.get(node);
++  if (cached !== undefined) {
++    return cached;
++  }
++  var parentOrigin = innerOrigin(node.offsetParent, cache);
++  var origin = {
++    left: node.offsetLeft + node.clientLeft - node.scrollLeft + (parentOrigin ? parentOrigin.left : 0),
++    top: node.offsetTop + node.clientTop - node.scrollTop + (parentOrigin ? parentOrigin.top : 0)
++  };
++  cache.set(node, origin);
++  return origin;
++}
++function measureRect(node, cache) {
++  var parentOrigin = innerOrigin(node.offsetParent, cache);
++  return {
++    width: node.offsetWidth,
++    height: node.offsetHeight,
++    left: node.offsetLeft + (parentOrigin ? parentOrigin.left : 0) - window.scrollX,
++    top: node.offsetTop + (parentOrigin ? parentOrigin.top : 0) - window.scrollY
++  };
++}
++function flushLayouts() {
++  flushScheduled = false;
++  var batch = pendingLayouts;
++  pendingLayouts = new Map();
++  // One task for the whole delivery, so every setState the handlers make lands in
++  // a single React render instead of one render per measured node.
++  batch.forEach((layout, node) => {
++    var onLayout = node[DOM_LAYOUT_HANDLER_NAME];
++    if (!node.isConnected || typeof onLayout !== 'function') {
++      return;
++    }
++    // Native only reports a layout that changed. Compared here, against what was
++    // last dispatched, not at measure time: a node can go A -> B -> A between flushes.
++    var last = node[DOM_LAST_LAYOUT_NAME];
++    if (last != null && last.x === layout.x && last.y === layout.y && last.width === layout.width && last.height === layout.height) {
++      return;
++    }
++    node[DOM_LAST_LAYOUT_NAME] = layout;
++    onLayout(createLayoutEvent(node, layout));
++  });
++}
++function createLayoutEvent(node, layout) {
++  var event = {
++    // $FlowFixMe
++    nativeEvent: {
++      layout: layout
++    },
++    timeStamp: Date.now()
++  };
++  Object.defineProperty(event.nativeEvent, 'target', {
++    enumerable: true,
++    get: () => node
++  });
++  return event;
++}
+ function getResizeObserver() {
+   if (_canUseDom.default && typeof window.ResizeObserver !== 'undefined') {
+     if (resizeObserver == null) {
+       resizeObserver = new window.ResizeObserver(function (entries) {
+-        entries.forEach(entry => {
+-          var node = entry.target;
+-          var onLayout = node[DOM_LAYOUT_HANDLER_NAME];
+-          if (typeof onLayout === 'function') {
+-            // We still need to measure the view because browsers don't yet provide
+-            // border-box dimensions in the entry
+-            _UIManager.default.measure(node, (x, y, width, height, left, top) => {
+-              var event = {
+-                // $FlowFixMe
+-                nativeEvent: {
+-                  layout: {
+-                    x,
+-                    y,
+-                    width,
+-                    height,
+-                    left,
+-                    top
+-                  }
+-                },
+-                timeStamp: Date.now()
+-              };
+-              Object.defineProperty(event.nativeEvent, 'target', {
+-                enumerable: true,
+-                get: () => entry.target
+-              });
+-              onLayout(event);
+-            });
++        // Layout is clean inside a ResizeObserver callback, so reading every node
++        // here costs no reflow. Upstream measured each node in its own timer, after
++        // earlier handlers had already written to the DOM: one forced reflow and
++        // one React render per node.
++        var cache = new Map();
++        for (var i = 0; i < entries.length; i++) {
++          var node = entries[i].target;
++          if (typeof node[DOM_LAYOUT_HANDLER_NAME] !== 'function') {
++            continue;
++          }
++          // A node inside a display:none subtree (a screen the navigator has hidden)
++          // has no boxes. Native never reports a layout for it; reporting 0x0 here made
++          // every list on a hidden screen re-render, and again when it came back.
++          if (node.getClientRects().length === 0) {
++            pendingLayouts.delete(node);
++            continue;
++          }
++          var relativeNode = node.parentNode;
++          if (relativeNode == null || relativeNode.nodeType !== 1) {
++            continue;
+           }
+-        });
++          var rect = measureRect(node, cache);
++          var relativeRect = measureRect(relativeNode, cache);
++          var layout = {
++            x: rect.left - relativeRect.left,
++            y: rect.top - relativeRect.top,
++            width: rect.width,
++            height: rect.height,
++            left: rect.left,
++            top: rect.top
++          };
++          pendingLayouts.set(node, layout);
++        }
++        if (pendingLayouts.size > 0 && !flushScheduled) {
++          flushScheduled = true;
++          setTimeout(flushLayouts, 0);
++        }
+       });
+     }
+   } else if (!didWarn) {
+diff --git a/node_modules/react-native-web/dist/modules/useElementLayout/index.js b/node_modules/react-native-web/dist/modules/useElementLayout/index.js
+index cd75e40..d83408a 100644
+--- a/node_modules/react-native-web/dist/modules/useElementLayout/index.js
++++ b/node_modules/react-native-web/dist/modules/useElementLayout/index.js
+@@ -11,41 +11,118 @@ import useLayoutEffect from '../useLayoutEffect';
+ import UIManager from '../../exports/UIManager';
+ import canUseDOM from '../canUseDom';
+ var DOM_LAYOUT_HANDLER_NAME = '__reactLayoutHandler';
++var DOM_LAST_LAYOUT_NAME = '__reactLastLayout';
+ var didWarn = !canUseDOM;
+ var resizeObserver = null;
++// node -> latest measured layout. A Map, so a second delivery before the flush
++// replaces the first instead of queueing behind it.
++var pendingLayouts = new Map();
++var flushScheduled = false;
++
++// [windnote patch] Sum of an element's own offset plus everything its offsetParent
++// chain contributes, memoised for one ResizeObserver delivery. Upstream walked the
++// whole chain again for every node and for its parent.
++function innerOrigin(node, cache) {
++  if (node == null || node.nodeType !== 1) {
++    return null;
++  }
++  var cached = cache.get(node);
++  if (cached !== undefined) {
++    return cached;
++  }
++  var parentOrigin = innerOrigin(node.offsetParent, cache);
++  var origin = {
++    left: node.offsetLeft + node.clientLeft - node.scrollLeft + (parentOrigin ? parentOrigin.left : 0),
++    top: node.offsetTop + node.clientTop - node.scrollTop + (parentOrigin ? parentOrigin.top : 0)
++  };
++  cache.set(node, origin);
++  return origin;
++}
++function measureRect(node, cache) {
++  var parentOrigin = innerOrigin(node.offsetParent, cache);
++  return {
++    width: node.offsetWidth,
++    height: node.offsetHeight,
++    left: node.offsetLeft + (parentOrigin ? parentOrigin.left : 0) - window.scrollX,
++    top: node.offsetTop + (parentOrigin ? parentOrigin.top : 0) - window.scrollY
++  };
++}
++function flushLayouts() {
++  flushScheduled = false;
++  var batch = pendingLayouts;
++  pendingLayouts = new Map();
++  // One task for the whole delivery, so every setState the handlers make lands in
++  // a single React render instead of one render per measured node.
++  batch.forEach((layout, node) => {
++    var onLayout = node[DOM_LAYOUT_HANDLER_NAME];
++    if (!node.isConnected || typeof onLayout !== 'function') {
++      return;
++    }
++    // Native only reports a layout that changed. Compared here, against what was
++    // last dispatched, not at measure time: a node can go A -> B -> A between flushes.
++    var last = node[DOM_LAST_LAYOUT_NAME];
++    if (last != null && last.x === layout.x && last.y === layout.y && last.width === layout.width && last.height === layout.height) {
++      return;
++    }
++    node[DOM_LAST_LAYOUT_NAME] = layout;
++    onLayout(createLayoutEvent(node, layout));
++  });
++}
++function createLayoutEvent(node, layout) {
++  var event = {
++    // $FlowFixMe
++    nativeEvent: {
++      layout: layout
++    },
++    timeStamp: Date.now()
++  };
++  Object.defineProperty(event.nativeEvent, 'target', {
++    enumerable: true,
++    get: () => node
++  });
++  return event;
++}
+ function getResizeObserver() {
+   if (canUseDOM && typeof window.ResizeObserver !== 'undefined') {
+     if (resizeObserver == null) {
+       resizeObserver = new window.ResizeObserver(function (entries) {
+-        entries.forEach(entry => {
+-          var node = entry.target;
+-          var onLayout = node[DOM_LAYOUT_HANDLER_NAME];
+-          if (typeof onLayout === 'function') {
+-            // We still need to measure the view because browsers don't yet provide
+-            // border-box dimensions in the entry
+-            UIManager.measure(node, (x, y, width, height, left, top) => {
+-              var event = {
+-                // $FlowFixMe
+-                nativeEvent: {
+-                  layout: {
+-                    x,
+-                    y,
+-                    width,
+-                    height,
+-                    left,
+-                    top
+-                  }
+-                },
+-                timeStamp: Date.now()
+-              };
+-              Object.defineProperty(event.nativeEvent, 'target', {
+-                enumerable: true,
+-                get: () => entry.target
+-              });
+-              onLayout(event);
+-            });
++        // Layout is clean inside a ResizeObserver callback, so reading every node
++        // here costs no reflow. Upstream measured each node in its own timer, after
++        // earlier handlers had already written to the DOM: one forced reflow and
++        // one React render per node.
++        var cache = new Map();
++        for (var i = 0; i < entries.length; i++) {
++          var node = entries[i].target;
++          if (typeof node[DOM_LAYOUT_HANDLER_NAME] !== 'function') {
++            continue;
++          }
++          // A node inside a display:none subtree (a screen the navigator has hidden)
++          // has no boxes. Native never reports a layout for it; reporting 0x0 here made
++          // every list on a hidden screen re-render, and again when it came back.
++          if (node.getClientRects().length === 0) {
++            pendingLayouts.delete(node);
++            continue;
++          }
++          var relativeNode = node.parentNode;
++          if (relativeNode == null || relativeNode.nodeType !== 1) {
++            continue;
+           }
+-        });
++          var rect = measureRect(node, cache);
++          var relativeRect = measureRect(relativeNode, cache);
++          var layout = {
++            x: rect.left - relativeRect.left,
++            y: rect.top - relativeRect.top,
++            width: rect.width,
++            height: rect.height,
++            left: rect.left,
++            top: rect.top
++          };
++          pendingLayouts.set(node, layout);
++        }
++        if (pendingLayouts.size > 0 && !flushScheduled) {
++          flushScheduled = true;
++          setTimeout(flushLayouts, 0);
++        }
+       });
+     }
+   } else if (!didWarn) {

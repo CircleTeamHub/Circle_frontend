@@ -297,7 +297,7 @@ test('lifecycle copy: 下架 60 天后自动删除；删除进回收站，30 天
   assert.match(zh, /下架 60 天后自动删除/);
   assert.match(JSON.parse(zh).notes.alerts.deleteConfirm, /回收站.*30 天/);
   assert.match(unlistedScreen, /unlistedDaysLeft\(item\.unlistedAt, Date\.now\(\)\)/);
-  // 2026-12-06 测试清单第 37 条:已下架页恢复上架,只走多选批量上架。
+  // 2026-12-06 测试清单第 37 条:已下架页支持多选批量上架。
   assert.match(unlistedScreen, /runNoteBatch\(ids, relistNote\)/);
 });
 

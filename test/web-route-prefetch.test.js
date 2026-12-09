@@ -10,7 +10,7 @@ test('only production Web opts into asynchronous routes', () => {
   assert.deepEqual(router[1]?.asyncRoutes, { web: 'production', default: false });
 });
 
-test('prefetch metadata belongs to its HTML build and contains only deferred hashed JavaScript, with the editor first', async () => {
+test('prefetch metadata belongs to its HTML build and contains only deferred hashed JavaScript: the chat page, then the editor, then smallest first', async () => {
   const { prepareWebPrefetch } = await import('../scripts/prepare-web-prefetch.mjs');
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'windnote-web-prefetch-'));
   try {
@@ -20,7 +20,9 @@ test('prefetch metadata belongs to its HTML build and contains only deferred has
     const editor = `NoteBlockEditor.dom-${'b'.repeat(32)}.js`;
     const page = `wallet-${'c'.repeat(32)}.js`;
     const notFound = `+not-found-${'d'.repeat(32)}.js`;
-    for (const [file, body] of [[entry, 'entry'], [editor, 'editor'], [page, 'large page content'], [notFound, 'small'], ['unused.js', 'ignore'], [`${page}.map`, 'ignore']]) {
+    // 会话页在每个栈里各有一份入口，登录后第一下多半就是点进会话：不看体积，排最前。
+    const chat = `chat-detail-${'e'.repeat(32)}.js`;
+    for (const [file, body] of [[entry, 'entry'], [editor, 'editor'], [page, 'large page content'], [notFound, 'small'], [chat, 'chat page entry'], ['unused.js', 'ignore'], [`${page}.map`, 'ignore']]) {
       fs.writeFileSync(path.join(assets, file), body);
     }
     const index = path.join(directory, 'index.html');
@@ -29,7 +31,7 @@ test('prefetch metadata belongs to its HTML build and contains only deferred has
     const html = fs.readFileSync(index, 'utf8');
     const metadata = /<script id="windnote-web-prefetch-assets" type="application\/json">([^<]*)<\/script>/.exec(html);
     assert.ok(metadata);
-    assert.deepEqual(JSON.parse(metadata[1]), [`/_expo/static/js/web/${editor}`, `/_expo/static/js/web/${page}`, `/_expo/static/js/web/${notFound}`]);
+    assert.deepEqual(JSON.parse(metadata[1]), [`/_expo/static/js/web/${chat}`, `/_expo/static/js/web/${editor}`, `/_expo/static/js/web/${notFound}`, `/_expo/static/js/web/${page}`]);
     assert.ok(html.indexOf('windnote-web-prefetch-assets') < html.indexOf('</head>'));
     prepareWebPrefetch(directory);
     assert.equal(fs.readFileSync(index, 'utf8'), html);

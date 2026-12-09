@@ -73,6 +73,24 @@ jest.mock('@/features/notifications/components/NotificationRow', () => ({ Notifi
   const { Text } = jest.requireActual('react-native');
   return <Text onPress={onPress}>{data.id}</Text>;
 } }));
+const mockRequests = {
+  enabled: [] as boolean[],
+  notices: [] as { id: string; createdAt: string; unread: boolean }[],
+  reload: jest.fn(async () => undefined),
+  open: jest.fn(),
+  act: jest.fn(),
+  markAllRead: jest.fn(),
+};
+jest.mock('@/features/notifications/hooks/use-notice-requests', () => ({
+  useNoticeRequests: (enabled: boolean) => {
+    mockRequests.enabled.push(enabled);
+    return { ...mockRequests, notices: enabled ? mockRequests.notices : [], busyIds: new Set() };
+  },
+}));
+jest.mock('@/features/notifications/components/RequestNoticeRow', () => ({ RequestNoticeRow: ({ notice, onOpen }: { notice: { id: string }; onOpen: (n: unknown) => void }) => {
+  const { Text } = jest.requireActual('react-native');
+  return <Text onPress={() => onOpen(notice)}>{notice.id}</Text>;
+} }));
 jest.mock('@/features/notifications/components/NotificationEmptyState', () => ({ NotificationEmptyState: () => null }));
 jest.mock('@/services/api/notifications', () => ({ fetchNotificationsPage: jest.fn(), markAllNotificationsRead: jest.fn(), markNotificationRead: jest.fn(), markTraceLikesRead: jest.fn() }));
 jest.mock('@/services/api/plaza', () => ({ fetchAllMyCirclePosts: jest.fn(), markMyPostSignupsRead: jest.fn() }));
@@ -91,6 +109,8 @@ beforeEach(() => {
   jest.mocked(markTraceLikesRead).mockReset();
   jest.mocked(markMyPostSignupsRead).mockReset();
   mockDomain = 'moments';
+  mockRequests.enabled = [];
+  mockRequests.notices = [];
   mockSegments.splice(0, mockSegments.length, '(tabs)', 'messages');
   useAuthStore.setState({ user: { id: 'account-a' } as AuthUser, isAuthenticated: true, sessionEpoch: 1 });
   useNotificationCenterStore.getState().reset();
@@ -536,21 +556,50 @@ test('the message-page notices open on every category at once and switch by cate
   await waitFor(() => expect(fetchNotificationsPage).toHaveBeenLastCalledWith(undefined, 'system'));
 });
 
-test('friend and group requests get a shortcut into their own inbox instead of copied rows', async () => {
+test('friend and group requests sit in the notice list by time, with no separate inbox entry', async () => {
   mockDomain = 'notice';
-  Object.assign(mockBadges, { contactsUnread: 2, groupAdmissionsUnread: 1 });
+  mockRequests.notices = [
+    { id: 'friend:u1', createdAt: '2026-10-06T12:00:00Z', unread: true },
+    { id: 'group:a1', createdAt: '2026-10-06T08:00:00Z', unread: false },
+  ];
+  jest.mocked(fetchNotificationsPage).mockResolvedValue({
+    items: [notification('removed-1', 'GROUP_MEMBER_REMOVED')], nextCursor: null,
+  });
+  render(<NotificationCenterScreen />);
+  await screen.findByText('removed-1');
+  // 新的在上:申请和知会按时间穿插,不是另起一段。
+  const tree = JSON.stringify(screen.toJSON());
+  const order = ['friend:u1', 'removed-1', 'group:a1'].map((id) => tree.indexOf(`"${id}"`));
+  expect(order.every((i) => i >= 0)).toBe(true);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(screen.queryByTestId('notice-new-friends-shortcut')).toBeNull();
+
+  fireEvent.press(screen.getByText('friend:u1'));
+  expect(mockRequests.open).toHaveBeenCalledWith(expect.objectContaining({ id: 'friend:u1' }));
+
+  // 互动 / 系统分类不列申请,也不为它拉数据。
+  fireEvent.press(screen.getByTestId('tab-moments'));
+  await waitFor(() => expect(screen.queryByText('friend:u1')).toBeNull());
+  expect(mockRequests.enabled.at(-1)).toBe(false);
+});
+
+test('marking all notices read also clears the request rows', async () => {
+  mockDomain = 'notice';
+  jest.mocked(markAllNotificationsRead).mockResolvedValue({ count: 0 });
   jest.mocked(fetchNotificationsPage).mockResolvedValue({ items: [], nextCursor: null });
   render(<NotificationCenterScreen />);
-  // 这里的 FlatList 替身每次渲染都是新组件类型(列表子树会重挂):等加载落定再取再按。
   await waitFor(() => expect(fetchNotificationsPage).toHaveBeenCalled());
-  await act(async () => { await Promise.resolve(); });
-  fireEvent.press(screen.getByTestId('notice-new-friends-shortcut'));
-  // 留在消息栈:跳去通讯录 tab 的话,返回停在通讯录首页而不是这一页。
-  expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/messages/new-friends');
+  await act(async () => { fireEvent.press(screen.getByTestId('mark-all')); });
+  expect(mockRequests.markAllRead).toHaveBeenCalledTimes(1);
+});
 
-  // 互动 / 系统分类里没有这个入口。
-  fireEvent.press(screen.getByTestId('tab-moments'));
-  await waitFor(() => expect(screen.queryByTestId('notice-new-friends-shortcut')).toBeNull());
+test('pulling to refresh reloads the request rows too', async () => {
+  mockDomain = 'notice';
+  jest.mocked(fetchNotificationsPage).mockResolvedValue({ items: [], nextCursor: null });
+  render(<NotificationCenterScreen />);
+  await waitFor(() => expect(fetchNotificationsPage).toHaveBeenCalled());
+  await act(async () => { fireEvent.press(screen.getByTestId('list-refresh')); });
+  expect(mockRequests.reload).toHaveBeenCalled();
 });
 
 test('a removed-from-group notice is marked read where it is and leads nowhere', async () => {

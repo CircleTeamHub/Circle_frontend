@@ -46,38 +46,27 @@ test('post signups screen locks chat opens until it is focused again', () => {
   assert.doesNotMatch(source, /openingChatRef/);
 });
 
-const readRecognitionPicker = () =>
-  fs.readFileSync(
-    path.join(
-      process.cwd(),
-      'src/features/notifications/components/RecognitionPickerModal.tsx',
-    ),
-    'utf8',
-  );
-
-test('collaboration recognition is searched and picked in its own sheet, up to three people', () => {
+test('recognition is a thumbs-up on each signer row, up to three people, no picker sheet', () => {
   const source = readScreen();
-  const picker = readRecognitionPicker();
 
-  assert.match(source, /submitPostCollaborationRecognitions/);
-  // 选择上限由「3 - 已认可数」推导，而非硬编码 3，避免重复认可超额。
+  assert.match(source, /submitPostCollaborationRecognitions\(postId, \[signer\.userId\]\)/);
+  // 名额由「3 - 已认可数」推导，而非硬编码，避免重复认可超额。
   assert.match(source, /RECOGNITION_LIMIT = 3/);
-  assert.match(source, /<RecognitionPickerModal/);
-  assert.match(picker, /const \[query, setQuery\]/);
-  assert.match(picker, /const visibleSignups =/);
-  assert.match(picker, /selected\.size >= remainingSlots/);
-  assert.match(picker, /Array\.from\(selected\)/);
-  assert.match(picker, /collaboration-recognition-submit/);
+  assert.match(source, /<SignupLikeButton/);
+  assert.doesNotMatch(source, /RecognitionPickerModal/);
+  assert.equal(
+    fs.existsSync(path.join(process.cwd(), 'src/features/notifications/components/RecognitionPickerModal.tsx')),
+    false,
+  );
 });
 
-test('the signer list is only a chat list; recognition sits behind its own button', () => {
+test('the signer row still opens the chat; the thumbs-up is its own button', () => {
   const source = readScreen();
 
-  // Rows read like the messages list: the whole row opens the chat, recognition or not.
   assert.match(source, /onPress=\{\(\) => void openChat\(item\)\}/);
   assert.match(source, /chatBySigner/);
-  assert.match(source, /collaboration-recognition-open/);
-  assert.doesNotMatch(source, /toggleRecognitionSelection|selectedRecognitionIds|showRecognition/);
+  assert.match(source, /onPress=\{\(\) => void likeSigner\(item\)\}/);
+  assert.doesNotMatch(source, /toggleRecognitionSelection|selectedRecognitionIds/);
 });
 
 test('post signups screen opens signer profile from the avatar in the current stack', () => {
@@ -92,8 +81,8 @@ test('post signups screen opens signer profile from the avatar in the current st
 test('post signups screen gates recognition on backend recognitionOpen and recognized flags', () => {
   const source = readScreen();
 
-  // 面板仅在后端确认可认可时展示（活动已结束）。
-  assert.match(source, /recognitionOpen && signups\.length > 0/);
+  // 大拇指只在后端确认可认可时（活动已结束）或已经点过人时出现。
+  assert.match(source, /signups\.length > 0 && \(recognitionOpen \|\| alreadyRecognizedCount > 0\)/);
   // 已认可状态来自后端 recognized 字段，刷新后不丢、无法重复提交。
   assert.match(source, /item\.recognized/);
   // 提交成功后重新拉取，让 recognized 成为已提交的唯一真相。

@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import PostSignupsScreen from './PostSignupsScreen';
 import { Alert } from 'react-native';
 import { fetchMyPostSignups, fetchMyPlazaPost, submitPostCollaborationRecognitions, updateMyPlazaPost } from '@/services/api/plaza';
@@ -100,6 +100,7 @@ beforeEach(() => {
   jest.mocked(fetchMyPostSignups).mockReset();
   jest.mocked(fetchMyPlazaPost).mockReset().mockReturnValue(new Promise(() => {}));
   jest.mocked(updateMyPlazaPost).mockReset();
+  jest.mocked(submitPostCollaborationRecognitions).mockReset();
 });
 
 const busy = () => screen.getByTestId('list-refresh').props.accessibilityState.busy;
@@ -175,29 +176,84 @@ test('signers read like the messages list: last chat line, time and unread, and 
   expect(ensureDirectConversation).toHaveBeenCalledWith('user-Alice');
 });
 
-test('signer rows always open the chat; recognition is picked in its own sheet', async () => {
+test('after the activity ends each signer row has its own thumbs-up; the row still opens the chat', async () => {
   jest.mocked(ensureDirectConversation).mockResolvedValue({ conversationID: 'dm-bob' } as never);
   jest.mocked(submitPostCollaborationRecognitions).mockResolvedValue({ count: 1 } as never);
-  jest.mocked(fetchMyPostSignups).mockResolvedValue({ items: [signup('Alice'), signup('Bob')], recognitionOpen: true });
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  jest.mocked(fetchMyPostSignups)
+    .mockResolvedValueOnce({ items: [signup('Alice'), signup('Bob')], recognitionOpen: true })
+    .mockResolvedValue({ items: [{ ...signup('Alice'), recognized: true }, signup('Bob')], recognitionOpen: true });
   render(<PostSignupsScreen />);
   await act(async () => { await Promise.resolve(); });
 
-  // Even after the activity ended, a tap on a signer opens the chat; nothing is ticked.
   await act(async () => { fireEvent.press(screen.getByText('Bob')); });
   expect(ensureDirectConversation).toHaveBeenCalledWith('user-Bob');
-  expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(screen.getByText('notifications.signupMgmt.recognitionRemaining')).toBeTruthy();
 
-  await act(async () => { fireEvent.press(screen.getByTestId('collaboration-recognition-open')); });
-  fireEvent.press(screen.getByRole('checkbox', { name: 'Alice' }));
-  await act(async () => { fireEvent.press(screen.getByTestId('collaboration-recognition-submit')); });
+  // 一下就点上,不再进选人弹层。
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-Alice')); });
   expect(submitPostCollaborationRecognitions).toHaveBeenCalledWith('post-1', ['user-Alice']);
-  // The sheet closes after a successful submit.
-  expect(screen.queryByTestId('collaboration-recognition-submit')).toBeNull();
-  alert.mockRestore();
+  expect(ensureDirectConversation).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(screen.getByTestId('signup-like-user-Alice').props.accessibilityState).toMatchObject({ selected: true, disabled: true }));
+  expect(screen.getByTestId('signup-like-user-Bob').props.accessibilityState).toMatchObject({ selected: false, disabled: false });
 });
 
-test('a failed recognition submit is reported and keeps the sheet open', async () => {
+test('no thumbs-up while the activity is still running', async () => {
+  jest.mocked(fetchMyPostSignups).mockResolvedValue({ items: [signup('Alice')], recognitionOpen: false });
+  render(<PostSignupsScreen />);
+  await act(async () => { await Promise.resolve(); });
+  expect(screen.queryByTestId('signup-like-user-Alice')).toBeNull();
+});
+
+test('once three are liked the rest are locked but the liked ones still show', async () => {
+  const liked = (name: string) => ({ ...signup(name), recognized: true });
+  jest.mocked(fetchMyPostSignups).mockResolvedValue({
+    items: [liked('A'), liked('B'), liked('C'), signup('D')], recognitionOpen: false,
+  });
+  render(<PostSignupsScreen />);
+  await act(async () => { await Promise.resolve(); });
+  expect(screen.getByTestId('signup-like-user-A').props.accessibilityState).toMatchObject({ selected: true });
+  expect(screen.getByTestId('signup-like-user-D').props.accessibilityState).toMatchObject({ selected: false, disabled: true });
+  expect(screen.getByText('notifications.signupMgmt.recognitionFull')).toBeTruthy();
+});
+
+test('tapping a liked or locked thumb does nothing and never opens the chat', async () => {
+  const liked = (name: string) => ({ ...signup(name), recognized: true });
+  jest.mocked(fetchMyPostSignups).mockResolvedValue({
+    items: [liked('A'), liked('B'), liked('C'), signup('D')], recognitionOpen: false,
+  });
+  render(<PostSignupsScreen />);
+  await act(async () => { await Promise.resolve(); });
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-A')); });
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-D')); });
+  expect(submitPostCollaborationRecognitions).not.toHaveBeenCalled();
+  expect(ensureDirectConversation).not.toHaveBeenCalled();
+});
+
+test('a second like while the first is still sending is sent too, not dropped', async () => {
+  const first = deferredLike();
+  jest.mocked(submitPostCollaborationRecognitions)
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce({ count: 1 } as never);
+  jest.mocked(fetchMyPostSignups).mockResolvedValue({ items: [signup('Alice'), signup('Bob')], recognitionOpen: true });
+  render(<PostSignupsScreen />);
+  await act(async () => { await Promise.resolve(); });
+
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-Alice')); });
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-Bob')); });
+  expect(submitPostCollaborationRecognitions).toHaveBeenNthCalledWith(1, 'post-1', ['user-Alice']);
+  expect(submitPostCollaborationRecognitions).toHaveBeenNthCalledWith(2, 'post-1', ['user-Bob']);
+  // 两个在途也占名额:3 - 2 = 1。
+  expect(screen.getByText('notifications.signupMgmt.recognitionRemaining')).toBeTruthy();
+  await act(async () => { first.resolve({ count: 1 } as never); });
+});
+
+function deferredLike() {
+  let resolve!: (value: never) => void;
+  const promise = new Promise<never>((r) => { resolve = r; });
+  return { promise, resolve };
+}
+
+test('a failed like is reported, explained, and the row stays unliked', async () => {
   const failure = new Error('offline');
   jest.mocked(submitPostCollaborationRecognitions).mockRejectedValue(failure);
   jest.mocked(fetchMyPostSignups).mockResolvedValue({ items: [signup('Alice')], recognitionOpen: true });
@@ -205,13 +261,11 @@ test('a failed recognition submit is reported and keeps the sheet open', async (
   render(<PostSignupsScreen />);
   await act(async () => { await Promise.resolve(); });
 
-  await act(async () => { fireEvent.press(screen.getByTestId('collaboration-recognition-open')); });
-  fireEvent.press(screen.getByRole('checkbox', { name: 'Alice' }));
-  await act(async () => { fireEvent.press(screen.getByTestId('collaboration-recognition-submit')); });
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-Alice')); });
 
   expect(reportHandledFailure).toHaveBeenCalledWith('postSignups', 'submitRecognitions', failure);
   expect(alert).toHaveBeenCalledWith('notifications.signupMgmt.recognitionFailedTitle', expect.any(String));
-  expect(screen.getByTestId('collaboration-recognition-submit')).toBeTruthy();
+  expect(screen.getByTestId('signup-like-user-Alice').props.accessibilityState).toMatchObject({ selected: false });
   alert.mockRestore();
 });
 

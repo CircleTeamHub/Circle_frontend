@@ -152,14 +152,13 @@ function UnlistedNotesContent() {
 
   const closeMenu = useCallback(() => setMenuNote(null), []);
 
-  // 删除请求还在路上时这行仍在列表里：不许再对它开菜单重复操作。
+  // 上架或删除请求还在路上时，这行不能重复操作。
   const pendingIdsRef = useRef(new Set<string>());
   const openMenu = useCallback((note: NoteSummary) => {
     if (!pendingIdsRef.current.has(note.id)) setMenuNote(note);
   }, []);
 
-  // 删除已在服务端成功：这行一定离开「已下架」列表。先本地移除，
-  // 再刷新；刷新失败不能再报「删除失败」，否则用户会对已成功的操作反复重试。
+  // 上架或删除已在服务端成功：这行先从「已下架」列表移除，刷新失败单独记录。
   // load() 自带序号，会作废在飞的旧刷新（其响应还包含这一行）。
   const removeSettledNote = useCallback(
     (noteId: string) => {
@@ -172,6 +171,28 @@ function UnlistedNotesContent() {
     },
     [load],
   );
+
+  const handleRelistNote = useCallback(async () => {
+    const note = menuNote;
+    if (!note || pendingIdsRef.current.has(note.id)) return;
+    closeMenu();
+    pendingIdsRef.current.add(note.id);
+    try {
+      await relistNote(note.id);
+    } catch (error) {
+      reportHandledFailure('unlistedNotes', 'relist', error);
+      if (mountedRef.current) {
+        Alert.alert(
+          t('notes.alerts.relistFailedTitle', { defaultValue: '上架失败' }),
+          t('common.retryLater', { defaultValue: '请稍后重试' }),
+        );
+      }
+      return;
+    } finally {
+      pendingIdsRef.current.delete(note.id);
+    }
+    removeSettledNote(note.id);
+  }, [closeMenu, menuNote, removeSettledNote, t]);
 
   const visibleNotes = useMemo(() => filterNotesByQuery(notes, query), [notes, query]);
   const visibleIds = useMemo(() => visibleNotes.map((note) => note.id), [visibleNotes]);
@@ -205,8 +226,9 @@ function UnlistedNotesContent() {
 
   // 逐条 PATCH status=ACTIVE(并发有上限);成功的立刻移出列表,失败的留着选中可直接重试。
   const handleRelistSelected = useCallback(async () => {
-    if (relisting || relistIds.length === 0) return;
-    const ids = relistIds;
+    if (relisting) return;
+    const ids = relistIds.filter((id) => !pendingIdsRef.current.has(id));
+    if (ids.length === 0) return;
     ids.forEach((id) => pendingIdsRef.current.add(id));
     setRelisting(true);
     const { succeeded, failed } = await runNoteBatch(ids, relistNote);
@@ -286,6 +308,7 @@ function UnlistedNotesContent() {
       backdrop: { backgroundColor: colors.overlay },
       sheet: { backgroundColor: colors.surface },
       handle: { backgroundColor: colors.surfaceBorder },
+      sheetAction: { color: colors.iconAccent },
       sheetDanger: { color: colors.danger },
       daysLeft: { color: colors.textSecondary },
       pillBtn: { backgroundColor: colors.primaryLight },
@@ -444,6 +467,17 @@ function UnlistedNotesContent() {
             {menuNote.title}
           </Text>
         ) : null}
+        <Pressable
+          style={s.sheetRow}
+          onPress={() => void handleRelistNote()}
+          accessibilityRole="button"
+          accessibilityLabel={t('notes.actions.relist', { defaultValue: '上架' })}
+        >
+          <Ionicons name="cloud-upload-outline" size={20} color={colors.iconAccent} />
+          <Text style={[s.sheetLabel, d.sheetAction]}>
+            {t('notes.actions.relist', { defaultValue: '上架' })}
+          </Text>
+        </Pressable>
         <Pressable
           style={s.sheetRow}
           onPress={handleDeleteNote}

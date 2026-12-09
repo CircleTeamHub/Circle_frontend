@@ -2318,18 +2318,12 @@
       "signedAt": "Inscrito {{time}}",
       "noSigners": "Aún no se ha inscrito nadie",
       "loadFailed": "No se pudieron cargar las inscripciones. Inténtalo de nuevo",
-      "searchPlaceholder": "Buscar inscritos",
-      "noSearchResults": "Sin inscritos coincidentes",
-      "recognitionSelectionSummary": "{{count}}/{{max}} elegidos",
       "recognitionFull": "Límite de me gusta alcanzado",
       "recognizedTag": "Me gusta enviado",
-      "recognitionSubmit": "Me gusta",
-      "recognitionSubmitting": "Enviando",
-      "recognitionLimitTitle": "Elige hasta 3",
-      "recognitionLimitMessage": "En cada actividad puedes dar me gusta a hasta 3 inscritos.",
-      "recognitionSuccessTitle": "Me gusta enviados",
-      "recognitionSuccessMessage": "Diste me gusta a {{count}} inscrito(s).",
-      "recognitionFailedTitle": "Error al enviar"
+      "recognitionFailedTitle": "No se pudo enviar el me gusta",
+      "recognitionRemaining_one": "Te queda {{count}} me gusta",
+      "recognitionRemaining_other": "Te quedan {{count}} me gusta",
+      "recognitionLike": "Dar me gusta a {{name}}"
     },
     "chatChannelName": "Mensajes de chat",
     "chatChannelDescription": "Mensajes nuevos de amigos y grupos",
@@ -2339,11 +2333,43 @@
       "tabInteractive": "Actividad",
       "tabFriendsGroups": "Social",
       "tabSystem": "Sistema",
-      "emptySubtitle": "La actividad y los avisos de grupos y del sistema aparecen aquí",
-      "newFriends": "Nuevos amigos",
-      "newFriendsHint": "Solicitudes de amistad y para unirse a grupos",
+      "emptySubtitle": "Aquí aparecerán interacciones, solicitudes de amistad, chats de grupo y avisos del sistema",
       "unnamedGroup": "Chat de grupo",
-      "unnamedCircle": "Círculo"
+      "unnamedCircle": "Círculo",
+      "request": {
+        "accept": "Aceptar",
+        "approve": "Aprobar",
+        "friend": {
+          "received": "Quiere añadirte como amigo",
+          "sent": "Enviaste una solicitud de amistad",
+          "acceptedByOther": "Aceptó tu solicitud de amistad",
+          "rejectedByOther": "Rechazó tu solicitud de amistad",
+          "acceptedByMe": "Aceptaste su solicitud de amistad",
+          "rejectedByMe": "Rechazaste su solicitud de amistad",
+          "withdrawnByOther": "Retiró la solicitud de amistad",
+          "other": "Nueva actividad de amistad"
+        },
+        "group": {
+          "applied": "{{name}} pidió unirse al grupo",
+          "appliedByMe": "Pediste unirte al grupo"
+        },
+        "status": {
+          "waiting": "Pendiente",
+          "added": "Añadido",
+          "rejected": "Rechazada",
+          "withdrawn": "Retirada"
+        },
+        "groupStatus": {
+          "INVITED": "Invitado",
+          "PENDING": "En revisión",
+          "JOINED": "Unido",
+          "LEFT": "Salió",
+          "DECLINED": "Rechazada",
+          "REJECTED": "No aprobada",
+          "EXPIRED": "Caducada",
+          "CANCELLED": "Cancelada"
+        }
+      }
     }
   },
   "search": {
