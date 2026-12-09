@@ -128,6 +128,26 @@ test('loads older group requests with their cursor and keeps the first page', as
   expect(fetchGroupAdmissions).toHaveBeenCalledTimes(2);
 });
 
+test.each(['friend', 'group'] as const)('accepting a %s request keeps an older group page in flight', async (kind) => {
+  let finishPage!: (page: Awaited<ReturnType<typeof fetchGroupAdmissions>>) => void;
+  jest.mocked(fetchGroupAdmissions)
+    .mockResolvedValueOnce({ items: [admission()], nextCursor: 'older-groups' })
+    .mockReturnValueOnce(new Promise((resolve) => { finishPage = resolve; }));
+  jest.mocked(acceptFriendRequest).mockResolvedValueOnce(undefined);
+  jest.mocked(actOnGroupAdmission).mockResolvedValueOnce(admission({ status: 'JOINED', unreadCount: 0 }));
+  jest.mocked(markGroupAdmissionSeen).mockResolvedValueOnce(undefined);
+  const { result } = await renderLoaded();
+  const acted = result.current.notices.find((notice) => notice.kind === kind)!;
+
+  act(() => { void result.current.loadMoreGroups(); });
+  await act(async () => { await result.current.act(acted); });
+  await act(async () => { finishPage({ items: [admission(), admission({ id: 'adm-2' })], nextCursor: null }); });
+
+  expect(result.current.notices.map((notice) => notice.id)).toEqual(['friend:u1', 'group:adm-1', 'group:adm-2']);
+  expect(result.current.notices.find((notice) => notice.id === acted.id)?.action).toBeNull();
+  expect(result.current.hasMoreGroups).toBe(false);
+});
+
 test('a failed group page can be retried without reloading the first page', async () => {
   jest.mocked(fetchGroupAdmissions)
     .mockResolvedValueOnce({ items: [admission()], nextCursor: 'older-groups' })

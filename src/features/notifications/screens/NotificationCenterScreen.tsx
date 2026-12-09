@@ -572,7 +572,8 @@ export default function NotificationCenterScreen() {
             onPress={() => void requests.loadMoreGroups(true)}
             style={{ padding: Spacing.lg, alignItems: 'center' }}
           ><Text style={{ color: colors.iconAccent }}>{t('groupAdmission.loadFailed')} · {t('common.retry')}</Text></Pressable> : null}
-          {showRequests && rows.length === 0 && requests.hasMoreGroups && requests.groupPageState === 'idle' ? <Pressable
+          {/* An unread-only page can gain no visible rows, so scrolling may not trigger pagination again. */}
+          {showRequests && (rows.length === 0 || filter === 'unread') && requests.hasMoreGroups && requests.groupPageState === 'idle' ? <Pressable
             accessibilityRole="button"
             onPress={() => void requests.loadMoreGroups()}
             style={{ padding: Spacing.lg, alignItems: 'center' }}>

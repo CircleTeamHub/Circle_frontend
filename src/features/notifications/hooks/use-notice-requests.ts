@@ -65,8 +65,9 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
     liveRef.current = true;
     return () => { liveRef.current = false; };
   }, []);
-  // 只认最新列表。行内操作成功时，连提交期间发出的请求也要作废。
   const reloadGenRef = useRef(0);
+  // 行内操作只作废对应首屏请求。后续页只追加新行，不会覆盖已处理的行。
+  const firstPageRevisionRef = useRef({ friends: 0, groups: 0 });
   const isCurrent = useCallback(
     () => liveRef.current && useAuthStore.getState().sessionEpoch === sessionEpoch,
     [sessionEpoch],
@@ -75,6 +76,7 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
   const reload = useCallback(async () => {
     if (!enabled) return;
     const gen = ++reloadGenRef.current;
+    const { friends: friendRevision, groups: groupRevision } = firstPageRevisionRef.current;
     const request = Symbol();
     pendingGroupsRef.current = request;
     setGroupPageState('idle');
@@ -84,12 +86,16 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
     if (pendingGroupsRef.current === request) pendingGroupsRef.current = null;
     const latest = isCurrent() && gen === reloadGenRef.current;
     if (friends.status === 'fulfilled') {
-      writeFriendActivitiesCache(sessionEpoch, friends.value, startedAt, revision);
-      if (latest) setActivities(friends.value);
+      if (latest && friendRevision === firstPageRevisionRef.current.friends) {
+        writeFriendActivitiesCache(sessionEpoch, friends.value, startedAt, revision);
+        setActivities(friends.value);
+      }
     } else reportHandledFailure('notificationCenter', 'loadFriendRequests', friends.reason);
     if (groups.status === 'fulfilled') {
-      writeGroupAdmissionsSnapshot(sessionEpoch, undefined, groups.value, startedAt, revision);
-      if (latest) setGroupPage({ ...groups.value, sessionEpoch });
+      if (latest && groupRevision === firstPageRevisionRef.current.groups) {
+        writeGroupAdmissionsSnapshot(sessionEpoch, undefined, groups.value, startedAt, revision);
+        setGroupPage({ ...groups.value, sessionEpoch });
+      }
     } else reportHandledFailure('notificationCenter', 'loadGroupRequests', groups.reason);
   }, [enabled, isCurrent, sessionEpoch]);
 
@@ -176,13 +182,13 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
         const { activity, unreadActivityIds } = notice.source;
         await acceptFriendRequest(activity.requestId);
         if (!isCurrent()) return;
-        reloadGenRef.current += 1;
+        firstPageRevisionRef.current.friends += 1;
         setActivities((list) => list.map((a) => (a.requestId === activity.requestId ? { ...a, requestState: 'ACCEPTED' } : a)));
         void markFriendRowRead(unreadActivityIds);
       } else {
         const updated = await actOnGroupAdmission(notice.source.id, notice.action);
         if (!isCurrent()) return;
-        reloadGenRef.current += 1;
+        firstPageRevisionRef.current.groups += 1;
         setGroupPage((page) => ({ ...page, items: page.items.map((a) => (a.id === updated.id ? { ...a, ...updated } : a)) }));
         if (notice.unread) markAdmissionsRead([notice.source.id]);
       }

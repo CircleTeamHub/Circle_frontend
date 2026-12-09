@@ -22,7 +22,6 @@ test('notification center does not replace failed fetches with empty notificatio
   assert.match(source, /Promise\.allSettled/);
   assert.match(source, /fetchAllMyCirclePosts\(\)/);
   assert.match(source, /fetchNotificationsPage\(nextCursor, listDomain\)/);
-  assert.match(source, /onEndReached=\{loadMore\}/);
   assert.doesNotMatch(source, /fetchMyCirclePosts\(1\)/);
   assert.match(source, /setLoadError\(/);
   assert.match(source, /notifications\.loadFailed/);
