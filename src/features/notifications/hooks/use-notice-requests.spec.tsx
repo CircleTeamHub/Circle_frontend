@@ -91,7 +91,10 @@ beforeEach(() => {
 
 async function renderLoaded(enabled = true) {
   const view = renderHook(() => useNoticeRequests(enabled, 'messages', 0));
-  if (enabled) await waitFor(() => expect(view.result.current.notices).toHaveLength(2));
+  if (enabled) {
+    await act(async () => { await Promise.resolve(); });
+    expect(view.result.current.notices).toHaveLength(2);
+  }
   return view;
 }
 
@@ -109,6 +112,58 @@ test('stays idle on tabs that do not show requests', async () => {
   const { result } = await renderLoaded(false);
   expect(fetchFriendActivities).not.toHaveBeenCalled();
   expect(result.current.notices).toEqual([]);
+});
+
+test('loads older group requests with their cursor and keeps the first page', async () => {
+  jest.mocked(fetchGroupAdmissions)
+    .mockResolvedValueOnce({ items: [admission()], nextCursor: 'older-groups' })
+    .mockResolvedValueOnce({ items: [admission({ id: 'adm-2' })], nextCursor: null });
+  const { result } = await renderLoaded();
+
+  await act(async () => { await result.current.loadMoreGroups(); });
+
+  expect(fetchGroupAdmissions).toHaveBeenLastCalledWith('older-groups');
+  expect(result.current.notices.map((notice) => notice.id)).toEqual(['friend:u1', 'group:adm-1', 'group:adm-2']);
+  await act(async () => { await result.current.loadMoreGroups(); });
+  expect(fetchGroupAdmissions).toHaveBeenCalledTimes(2);
+});
+
+test.each(['friend', 'group'] as const)('accepting a %s request keeps an older group page in flight', async (kind) => {
+  let finishPage!: (page: Awaited<ReturnType<typeof fetchGroupAdmissions>>) => void;
+  jest.mocked(fetchGroupAdmissions)
+    .mockResolvedValueOnce({ items: [admission()], nextCursor: 'older-groups' })
+    .mockReturnValueOnce(new Promise((resolve) => { finishPage = resolve; }));
+  jest.mocked(acceptFriendRequest).mockResolvedValueOnce(undefined);
+  jest.mocked(actOnGroupAdmission).mockResolvedValueOnce(admission({ status: 'JOINED', unreadCount: 0 }));
+  jest.mocked(markGroupAdmissionSeen).mockResolvedValueOnce(undefined);
+  const { result } = await renderLoaded();
+  const acted = result.current.notices.find((notice) => notice.kind === kind)!;
+
+  act(() => { void result.current.loadMoreGroups(); });
+  await act(async () => { await result.current.act(acted); });
+  await act(async () => { finishPage({ items: [admission(), admission({ id: 'adm-2' })], nextCursor: null }); });
+
+  expect(result.current.notices.map((notice) => notice.id)).toEqual(['friend:u1', 'group:adm-1', 'group:adm-2']);
+  expect(result.current.notices.find((notice) => notice.id === acted.id)?.action).toBeNull();
+  expect(result.current.hasMoreGroups).toBe(false);
+});
+
+test('a failed group page can be retried without reloading the first page', async () => {
+  jest.mocked(fetchGroupAdmissions)
+    .mockResolvedValueOnce({ items: [admission()], nextCursor: 'older-groups' })
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ items: [admission({ id: 'adm-2' })], nextCursor: null });
+  const { result } = await renderLoaded();
+
+  await act(async () => { await result.current.loadMoreGroups(); });
+  expect(result.current.groupPageState).toBe('failed');
+  await act(async () => { await result.current.loadMoreGroups(); });
+  expect(fetchGroupAdmissions).toHaveBeenCalledTimes(2);
+
+  await act(async () => { await result.current.loadMoreGroups(true); });
+  expect(fetchGroupAdmissions).toHaveBeenLastCalledWith('older-groups');
+  expect(result.current.notices).toHaveLength(3);
+  expect(result.current.groupPageState).toBe('idle');
 });
 
 test('accepting a friend request flips the row to added and marks it read', async () => {
@@ -131,6 +186,23 @@ test('a list request that was already in flight cannot undo an inline accept', a
   await act(async () => { await result.current.act(result.current.notices[0]); });
   // 接受之前发出的旧列表晚到:里面还是待处理。
   await act(async () => { finishStale([activity()]); });
+  expect(result.current.notices[0]).toMatchObject({ action: null, status: 'notifications.notice.request.status.added' });
+});
+
+test('a refresh started while accepting cannot undo a successful inline accept', async () => {
+  let finishAccept!: () => void;
+  jest.mocked(acceptFriendRequest).mockReturnValueOnce(new Promise((resolve) => { finishAccept = resolve; }));
+  const { result } = await renderLoaded();
+  act(() => { void result.current.act(result.current.notices[0]); });
+
+  let finishRefresh!: (value: FriendActivity[]) => void;
+  jest.mocked(fetchFriendActivities).mockReturnValueOnce(new Promise((resolve) => { finishRefresh = resolve; }));
+  act(() => { void result.current.reload(); });
+
+  await act(async () => { finishAccept(); });
+  expect(result.current.notices[0].action).toBeNull();
+  await act(async () => { finishRefresh([activity()]); });
+
   expect(result.current.notices[0]).toMatchObject({ action: null, status: 'notifications.notice.request.status.added' });
 });
 

@@ -65,9 +65,12 @@ jest.mock('@/features/notifications/components/NotificationTabBar', () => ({ Not
     ))}
   </View>;
 } }));
-jest.mock('@/features/notifications/components/ReadFilterBar', () => ({ ReadFilterBar: ({ onMarkAll }: { onMarkAll: () => void }) => {
-  const { Pressable } = jest.requireActual('react-native');
-  return <Pressable testID="mark-all" onPress={onMarkAll} />;
+jest.mock('@/features/notifications/components/ReadFilterBar', () => ({ ReadFilterBar: ({ onMarkAll, onSelect }: { onMarkAll: () => void; onSelect: (filter: string) => void }) => {
+  const { Pressable, View } = jest.requireActual('react-native');
+  return <View>
+    <Pressable testID="mark-all" onPress={onMarkAll} />
+    <Pressable testID="unread-filter" onPress={() => onSelect('unread')} />
+  </View>;
 } }));
 jest.mock('@/features/notifications/components/NotificationRow', () => ({ NotificationRow: ({ data, onPress }: { data: { id: string }; onPress: () => void }) => {
   const { Text } = jest.requireActual('react-native');
@@ -77,6 +80,9 @@ const mockRequests = {
   enabled: [] as boolean[],
   notices: [] as { id: string; createdAt: string; unread: boolean }[],
   reload: jest.fn(async () => undefined),
+  loadMoreGroups: jest.fn(async () => undefined),
+  hasMoreGroups: false,
+  groupPageState: 'idle',
   open: jest.fn(),
   act: jest.fn(),
   markAllRead: jest.fn(),
@@ -111,6 +117,7 @@ beforeEach(() => {
   mockDomain = 'moments';
   mockRequests.enabled = [];
   mockRequests.notices = [];
+  mockRequests.hasMoreGroups = false;
   mockSegments.splice(0, mockSegments.length, '(tabs)', 'messages');
   useAuthStore.setState({ user: { id: 'account-a' } as AuthUser, isAuthenticated: true, sessionEpoch: 1 });
   useNotificationCenterStore.getState().reset();
@@ -600,6 +607,47 @@ test('pulling to refresh reloads the request rows too', async () => {
   await waitFor(() => expect(fetchNotificationsPage).toHaveBeenCalled());
   await act(async () => { fireEvent.press(screen.getByTestId('list-refresh')); });
   expect(mockRequests.reload).toHaveBeenCalled();
+});
+
+test.each([null, 'older-notifications'])('reaching the end loads group requests with ordinary notification cursor %s', async (cursor) => {
+  mockDomain = 'notice';
+  jest.mocked(fetchNotificationsPage)
+    .mockResolvedValueOnce({ items: [], nextCursor: cursor })
+    .mockResolvedValueOnce({ items: [], nextCursor: null });
+  render(<NotificationCenterScreen />);
+  await act(async () => { await Promise.resolve(); });
+
+  await act(async () => { fireEvent.press(screen.getByTestId('list-end')); });
+
+  expect(mockRequests.loadMoreGroups).toHaveBeenCalledTimes(1);
+  if (cursor) expect(fetchNotificationsPage).toHaveBeenLastCalledWith(cursor, 'notice');
+  else expect(fetchNotificationsPage).toHaveBeenCalledTimes(1);
+});
+
+test('an empty notice list offers a way to load older group requests without scrolling', async () => {
+  mockDomain = 'notice';
+  mockRequests.hasMoreGroups = true;
+  jest.mocked(fetchNotificationsPage).mockResolvedValue({ items: [], nextCursor: null });
+  render(<NotificationCenterScreen />);
+  await act(async () => { fireEvent.press(screen.getByText('notifications.notice.request.loadMoreGroups')); });
+  expect(mockRequests.loadMoreGroups).toHaveBeenCalledTimes(1);
+});
+
+test('unread notices can load another group page even when read rows leave the list height unchanged', async () => {
+  mockDomain = 'notice';
+  mockRequests.hasMoreGroups = true;
+  mockRequests.notices = [
+    { id: 'group:unread-request', createdAt: '2026-10-06T08:00:00Z', unread: true },
+    { id: 'group:read-request', createdAt: '2026-10-07T08:00:00Z', unread: false },
+  ];
+  jest.mocked(fetchNotificationsPage).mockResolvedValue({ items: [], nextCursor: null });
+  render(<NotificationCenterScreen />);
+  await act(async () => { fireEvent.press(screen.getByTestId('unread-filter')); });
+
+  expect(screen.getByText('group:unread-request')).toBeTruthy();
+  expect(screen.queryByText('group:read-request')).toBeNull();
+  await act(async () => { fireEvent.press(screen.getByText('notifications.notice.request.loadMoreGroups')); });
+  expect(mockRequests.loadMoreGroups).toHaveBeenCalledTimes(1);
 });
 
 test('a removed-from-group notice is marked read where it is and leads nowhere', async () => {

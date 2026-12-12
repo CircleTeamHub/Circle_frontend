@@ -64,6 +64,7 @@ export default function PostSignupsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const mountedRef = useRef(true);
+  const signupLoadRef = useRef(0);
   const chatLock = useNavigationLock();
   const { postId } = useLocalSearchParams<{ postId: string }>();
 
@@ -151,11 +152,13 @@ export default function PostSignupsScreen() {
 
   const load = useCallback(async () => {
     if (!postId) return;
+    const request = ++signupLoadRef.current;
+    const isLatest = () => mountedRef.current && request === signupLoadRef.current;
     setLoading(true);
     setLoadError(null);
     try {
       const { items, recognitionOpen: open } = await fetchMyPostSignups(postId);
-      if (!mountedRef.current) return;
+      if (!isLatest()) return;
       setSignups(items);
       setRecognitionOpen(open);
       const unreadCount = items.filter((item) => !item.seen).length;
@@ -176,7 +179,7 @@ export default function PostSignupsScreen() {
       }
     } catch (error) {
       reportHandledFailure('postSignups', 'load', error);
-      if (mountedRef.current) {
+      if (isLatest()) {
         setLoadError(
           t('notifications.signupMgmt.loadFailed', {
             defaultValue: '报名列表加载失败，请重试',
@@ -184,7 +187,7 @@ export default function PostSignupsScreen() {
         );
       }
     } finally {
-      if (mountedRef.current) setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [postId, t]);
 

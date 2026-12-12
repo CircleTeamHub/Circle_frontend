@@ -472,6 +472,7 @@
       "request": {
         "accept": "接受",
         "approve": "同意",
+        "loadMoreGroups": "加载更多群申请",
         "friend": {
           "received": "请求添加你为好友",
           "sent": "你发出了好友申请",
