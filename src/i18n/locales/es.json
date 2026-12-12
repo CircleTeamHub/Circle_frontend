@@ -1431,7 +1431,11 @@
       },
       "unsupportedAudio": "Formato de audio no compatible. Elige un archivo M4A, MP3, AAC, WAV, OGG o WebM.",
       "cityLabel": "Ciudad",
-      "cityClear": "Quitar ciudad"
+      "cityClear": "Quitar ciudad",
+      "mediaSort": {
+        "title": "Reordenar",
+        "hint": "Mantén pulsado el asa de la izquierda y arrastra hacia arriba o abajo"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "Inténtalo de nuevo",
@@ -2377,12 +2381,15 @@
     "noResults": "Sin resultados",
     "messageMatchCount": "{{count}} mensajes relacionados",
     "placeholder": "Buscar...",
-    "placeholderHint": "Escribe una palabra clave para buscar chats y amigos",
+    "placeholderHint": "Escribe una palabra clave para buscar contactos, grupos, mensajes y notas",
     "sections": {
       "chats": "Chats",
-      "friends": "Amigos"
+      "contacts": "Contactos",
+      "groups": "Chats grupales",
+      "notes": "Notas"
     },
-    "title": "Buscar"
+    "title": "Buscar",
+    "globalPlaceholder": "Buscar contactos, grupos, mensajes y notas"
   },
   "contacts": {
     "title": "Contactos",
@@ -4175,7 +4182,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "Las respuestas de seguridad no son correctas",
     "CHAT_CLEAR_REQUEST_HANDLED": "Esta solicitud ya se gestionó",
     "CHAT_PIN_LIMIT_REACHED": "Puedes fijar hasta 5 mensajes. Quita uno primero.",
-    "NOTE_MEDIA_TYPE_LIMIT": "Una nota puede tener hasta 9 fotos, 5 vídeos y 5 vídeos de verificación"
+    "NOTE_MEDIA_TYPE_LIMIT": "Una nota puede tener hasta 20 fotos, 5 vídeos y 5 vídeos de verificación"
   },
   "qr": {
     "loginDeprecatedTitle": "El inicio de sesión por QR ya no está disponible",

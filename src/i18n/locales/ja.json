@@ -1425,7 +1425,11 @@
       },
       "unsupportedAudio": "この音声形式には対応していません。M4A、MP3、AAC、WAV、OGG、WebM を選択してください。",
       "cityLabel": "都市",
-      "cityClear": "都市を外す"
+      "cityClear": "都市を外す",
+      "mediaSort": {
+        "title": "並べ替え",
+        "hint": "左のハンドルを押したまま上下にドラッグ"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "もう一度お試しください",
@@ -2368,12 +2372,15 @@
     "noResults": "結果がありません",
     "messageMatchCount": "関連するメッセージ {{count}} 件",
     "placeholder": "検索...",
-    "placeholderHint": "キーワードを入力してチャットや友だちを検索",
+    "placeholderHint": "キーワードを入力して連絡先・グループ・チャット履歴・ノートを検索",
     "sections": {
       "chats": "チャット",
-      "friends": "友だち"
+      "contacts": "連絡先",
+      "groups": "グループチャット",
+      "notes": "ノート"
     },
-    "title": "検索"
+    "title": "検索",
+    "globalPlaceholder": "連絡先・グループ・チャット履歴・ノートを検索"
   },
   "contacts": {
     "title": "連絡先",
@@ -4166,7 +4173,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "秘密の質問の答えが正しくありません",
     "CHAT_CLEAR_REQUEST_HANDLED": "この申請はすでに処理されています",
     "CHAT_PIN_LIMIT_REACHED": "固定できるメッセージは5件までです。先に1件解除してください",
-    "NOTE_MEDIA_TYPE_LIMIT": "1つのノートには写真9枚、動画5本、認証動画5本まで追加できます"
+    "NOTE_MEDIA_TYPE_LIMIT": "1つのノートには写真20枚、動画5本、認証動画5本まで追加できます"
   },
   "qr": {
     "loginDeprecatedTitle": "QRログインは利用できません",

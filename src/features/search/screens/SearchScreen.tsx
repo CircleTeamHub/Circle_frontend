@@ -34,7 +34,10 @@ import { useFocusReloadGate } from '@/hooks/use-focus-reload-gate';
 import { useAuthStore } from '@/stores/authStore';
 import { readPageSnapshot } from '@/storage/page-snapshots';
 import { useFriendActivityUnreadStore } from '@/stores/friendActivityUnreadStore';
-import { getUserProfileHref, type UserProfileScope } from '@/features/user/utils/routes';
+import { getNoteDetailHref, getUserProfileHref, type UserProfileScope } from '@/features/user/utils/routes';
+import { fetchNotes, getCachedNotes } from '@/services/api/notes';
+import { filterNotesByQuery } from '@/features/notes/utils/group-notes-by-city';
+import type { NoteSummary } from '@/features/notes/types';
 import { Radius, Spacing, Typography, useTheme } from '@/theme';
 import type { Conversation } from '@/types';
 import { reportHandledFailure } from '@/observability/report-failure';
@@ -54,7 +57,12 @@ type ContactResult = {
   data: FriendProfile;
 };
 
-type SearchResultItem = ChatResult | ContactResult;
+type NoteResult = {
+  kind: 'note';
+  data: NoteSummary;
+};
+
+type SearchResultItem = ChatResult | ContactResult | NoteResult;
 
 type SearchSection = {
   title: string;
@@ -91,6 +99,13 @@ const s = StyleSheet.create({
     flex: 1,
     gap: Spacing.xs,
   },
+  noteIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   resultTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -116,6 +131,10 @@ export default function SearchScreen() {
   const [friendsLoading, setFriendsLoading] = useState(!initialFriends);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [messageMatches, setMessageMatches] = useState<ChatMessageDto[]>([]);
+  // 我的笔记:先用列表页存下的快照,第一次输入搜索词时再拉一次最新的。
+  // 服务端 search 只匹配标题和正文,这里要连城市、地址一起搜,所以拿全量在本地过滤。
+  const [notes, setNotes] = useState<NoteSummary[]>(() => getCachedNotes()?.value ?? []);
+  const notesFetchedRef = useRef(false);
   const sessionEpoch = useAuthStore((state) => state.sessionEpoch);
   const unreadFriendActivityCount = useFriendActivityUnreadStore((state) => state.count);
   const friendsReloadGate = useFocusReloadGate({
@@ -130,6 +149,8 @@ export default function SearchScreen() {
     setFriendsLoading(!saved);
     setMessageMatches([]);
     setLoadError(null);
+    setNotes(getCachedNotes()?.value ?? []);
+    notesFetchedRef.current = false;
   }, [sessionEpoch]);
 
   // 看不见时(切走的 tab、上面压着别的页)不跟着每条消息重算;露出来时按最新值取。
@@ -246,13 +267,27 @@ export default function SearchScreen() {
     };
   }, [keyword, sessionEpoch]);
 
+  useEffect(() => {
+    if (!keyword || notesFetchedRef.current) return;
+    notesFetchedRef.current = true;
+    const isCurrent = () => useAuthStore.getState().sessionEpoch === sessionEpoch;
+    fetchNotes()
+      .then((list) => {
+        if (isCurrent()) setNotes(list);
+      })
+      .catch((error: unknown) => {
+        // 拉失败就继续用快照搜,下次进页面再试。
+        if (isCurrent()) notesFetchedRef.current = false;
+        reportHandledFailure('search', 'fetchNotes', error);
+      });
+  }, [keyword, sessionEpoch]);
+
   const sections = useMemo<SearchSection[]>(() => {
     if (!trimmedQuery) {
       return [];
     }
 
-    // 「聊天记录」= 消息正文命中（OpenIM 全文检索）+ 会话名命中，按会话去重。
-    // 正文命中排前面并带命中条数/摘要；仅名字命中的补在后面，副行沿用最后一条消息。
+    // 分四组(11.16 测试清单第 43 条):联系人 / 群聊(名字命中)、聊天记录(消息正文命中)、笔记。
     const conversationById = new Map(conversations.map((c) => [c.id, c]));
     const chatById = new Map<string, ChatResult>();
 
@@ -274,16 +309,13 @@ export default function SearchScreen() {
       });
     }
 
-    for (const conversation of conversations) {
-      if (chatById.has(conversation.id)) continue;
-      const haystack =
-        `${conversation.name}${conversation.message ?? ''}`.toLowerCase();
-      if (haystack.includes(trimmedQuery)) {
-        chatById.set(conversation.id, { kind: 'chat', data: conversation });
-      }
-    }
-
     const matchedChats: ChatResult[] = [...chatById.values()];
+    const nameMatches = conversations.filter((conversation) =>
+      conversation.name.toLowerCase().includes(trimmedQuery),
+    );
+    const matchedGroups: ChatResult[] = nameMatches
+      .filter((conversation) => conversation.conversationType === 'group')
+      .map((conversation) => ({ kind: 'chat' as const, data: conversation }));
 
     const matchedFriends: ContactResult[] = friends
       .filter((friend) => {
@@ -294,22 +326,26 @@ export default function SearchScreen() {
         return haystack.includes(trimmedQuery);
       })
       .map((friend) => ({ kind: 'contact' as const, data: friend }));
+    // 不是好友的单聊(陌生人、AI 小助手)也按名字归进联系人,点开进聊天。
+    const friendIds = new Set(friends.map((friend) => friend.id));
+    const matchedStrangers: ChatResult[] = nameMatches
+      .filter((conversation) =>
+        conversation.conversationType === 'private' && !friendIds.has(conversation.sourceID),
+      )
+      .map((conversation) => ({ kind: 'chat' as const, data: conversation }));
+    const matchedNotes: NoteResult[] = filterNotesByQuery(notes, trimmedQuery)
+      .map((note) => ({ kind: 'note' as const, data: note }));
 
-    const out: SearchSection[] = [];
-    if (matchedChats.length > 0) {
-      out.push({
-        title: t('search.sections.chats', { defaultValue: '聊天记录' }),
-        data: matchedChats,
-      });
-    }
-    if (matchedFriends.length > 0) {
-      out.push({
-        title: t('search.sections.friends', { defaultValue: '好友' }),
-        data: matchedFriends,
-      });
-    }
-    return out;
-  }, [conversations, friends, messageMatches, t, trimmedQuery]);
+    const groups: [string, SearchResultItem[]][] = [
+      [t('search.sections.contacts', { defaultValue: '联系人' }), [...matchedFriends, ...matchedStrangers]],
+      [t('search.sections.groups', { defaultValue: '群聊' }), matchedGroups],
+      [t('search.sections.chats', { defaultValue: '聊天记录' }), matchedChats],
+      [t('search.sections.notes', { defaultValue: '笔记' }), matchedNotes],
+    ];
+    return groups
+      .filter(([, data]) => data.length > 0)
+      .map(([title, data]) => ({ title, data }));
+  }, [conversations, friends, messageMatches, notes, t, trimmedQuery]);
 
   const handlePressChat = (conversation: Conversation, targetMsgID?: string) => {
     // router.push 会把 params 通过 URL 序列化；avatarUrl 为 falsy（null/undefined/空串）时会变
@@ -341,6 +377,10 @@ export default function SearchScreen() {
         friend.remark?.trim() || friend.nickname,
       ),
     );
+  };
+
+  const handlePressNote = (note: NoteSummary) => {
+    router.push(getNoteDetailHref(currentScope, note.id, useAuthStore.getState().user?.id ?? ''));
   };
 
   const d = useMemo(
@@ -376,6 +416,9 @@ export default function SearchScreen() {
       resultSubtitle: {
         color: colors.textSecondary,
         ...Typography.caption,
+      },
+      noteIcon: {
+        backgroundColor: colors.surface,
       },
       resultMeta: {
         color: colors.textSecondary,
@@ -436,6 +479,26 @@ export default function SearchScreen() {
       );
     }
 
+    if (item.kind === 'note') {
+      const note = item.data;
+      const place = [note.city, note.locationLabel].filter(Boolean).join(' · ');
+      return (
+        <Pressable style={s.resultRow} onPress={() => handlePressNote(note)}>
+          <View style={[s.noteIcon, d.noteIcon]}>
+            <Ionicons name="document-text-outline" size={20} color={colors.textSecondary} />
+          </View>
+          <View style={s.resultBody}>
+            <Text style={d.resultTitle} numberOfLines={1}>
+              {note.title || t('notes.edit.untitledNote', { defaultValue: '未命名笔记' })}
+            </Text>
+            <Text style={d.resultSubtitle} numberOfLines={1}>
+              {place || note.contentPreview || ' '}
+            </Text>
+          </View>
+        </Pressable>
+      );
+    }
+
     const friend = item.data;
     // 有备注时以备注为主名（微信风格），副行给出真实昵称，让「按备注搜到」的结果一目了然；
     // 无备注时保持昵称 + 账号。
@@ -464,8 +527,9 @@ export default function SearchScreen() {
       <NavHeader title={t('search.title', { defaultValue: '搜索' })} />
       <SectionList
         sections={sections}
+        // 同一个群可能既按群名命中、又按聊天记录命中,两组里的 key 要分开。
         keyExtractor={(item) =>
-          item.kind === 'chat' ? `chat-${item.data.id}` : `friend-${item.data.id}`
+          `${item.kind}-${item.kind === 'chat' && item.matchCount ? 'msg' : 'name'}-${item.data.id}`
         }
         contentContainerStyle={[s.listContent, d.listContent]}
         stickySectionHeadersEnabled={false}
@@ -479,8 +543,8 @@ export default function SearchScreen() {
                 style={d.input}
                 value={query}
                 onChangeText={setQuery}
-                placeholder={t('search.placeholder', {
-                  defaultValue: '搜索聊天记录、好友',
+                placeholder={t('search.globalPlaceholder', {
+                  defaultValue: '搜索联系人、群聊、聊天记录、笔记',
                 })}
                 placeholderTextColor={colors.textSecondary}
                 autoCapitalize="none"
@@ -537,7 +601,7 @@ export default function SearchScreen() {
               {trimmedQuery
                 ? t('search.noResults', { defaultValue: '暂无匹配结果' })
                 : t('search.placeholderHint', {
-                    defaultValue: '输入关键字搜索聊天记录、好友',
+                    defaultValue: '输入关键字搜索联系人、群聊、聊天记录、笔记',
                   })}
             </Text>
           )

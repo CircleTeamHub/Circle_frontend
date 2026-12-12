@@ -3173,7 +3173,11 @@
       },
       "unsupportedAudio": "不支持此音频格式，请选择 M4A、MP3、AAC、WAV、OGG 或 WebM 文件",
       "cityLabel": "城市",
-      "cityClear": "不选城市"
+      "cityClear": "不选城市",
+      "mediaSort": {
+        "title": "调整顺序",
+        "hint": "按住左侧把手上下拖动"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "请稍后重试",
@@ -3448,12 +3452,15 @@
     "noResults": "暂无匹配结果",
     "messageMatchCount": "{{count}} 条相关聊天记录",
     "placeholder": "搜索...",
-    "placeholderHint": "输入关键字搜索聊天记录、好友",
+    "placeholderHint": "输入关键字搜索联系人、群聊、聊天记录、笔记",
     "sections": {
       "chats": "聊天记录",
-      "friends": "好友"
+      "contacts": "联系人",
+      "groups": "群聊",
+      "notes": "笔记"
     },
-    "title": "搜索"
+    "title": "搜索",
+    "globalPlaceholder": "搜索联系人、群聊、聊天记录、笔记"
   },
   "share": {
     "title": {
@@ -4166,7 +4173,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "密保答案不正确",
     "CHAT_CLEAR_REQUEST_HANDLED": "这条申请已经处理过了",
     "CHAT_PIN_LIMIT_REACHED": "最多置顶 5 条消息，请先取消一条再置顶",
-    "NOTE_MEDIA_TYPE_LIMIT": "每条笔记最多 9 张照片、5 个视频、5 个验证视频"
+    "NOTE_MEDIA_TYPE_LIMIT": "每条笔记最多 20 张照片、5 个视频、5 个验证视频"
   },
   "qr": {
     "loginDeprecatedTitle": "二维码登录已停用",

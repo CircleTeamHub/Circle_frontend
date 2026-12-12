@@ -3182,7 +3182,11 @@
       },
       "unsupportedAudio": "Unsupported audio format. Choose an M4A, MP3, AAC, WAV, OGG or WebM file.",
       "cityLabel": "City",
-      "cityClear": "Remove city"
+      "cityClear": "Remove city",
+      "mediaSort": {
+        "title": "Reorder",
+        "hint": "Hold the handle on the left and drag up or down"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "Please try again",
@@ -3457,12 +3461,15 @@
     "noResults": "No results",
     "messageMatchCount": "{{count}} related messages",
     "placeholder": "Search...",
-    "placeholderHint": "Type a keyword to search chats and friends",
+    "placeholderHint": "Type a keyword to search contacts, groups, messages and notes",
     "sections": {
       "chats": "Chats",
-      "friends": "Friends"
+      "contacts": "Contacts",
+      "groups": "Group chats",
+      "notes": "Notes"
     },
-    "title": "Search"
+    "title": "Search",
+    "globalPlaceholder": "Search contacts, groups, messages, notes"
   },
   "share": {
     "title": {
@@ -4175,7 +4182,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "The security answers are incorrect",
     "CHAT_CLEAR_REQUEST_HANDLED": "This request has already been handled",
     "CHAT_PIN_LIMIT_REACHED": "You can pin up to 5 messages. Unpin one first.",
-    "NOTE_MEDIA_TYPE_LIMIT": "A note can have up to 9 photos, 5 videos and 5 verification videos"
+    "NOTE_MEDIA_TYPE_LIMIT": "A note can have up to 20 photos, 5 videos and 5 verification videos"
   },
   "qr": {
     "loginDeprecatedTitle": "QR login is no longer available",

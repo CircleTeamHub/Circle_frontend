@@ -1425,7 +1425,11 @@
       },
       "unsupportedAudio": "지원하지 않는 오디오 형식입니다. M4A, MP3, AAC, WAV, OGG 또는 WebM 파일을 선택해 주세요.",
       "cityLabel": "도시",
-      "cityClear": "도시 선택 해제"
+      "cityClear": "도시 선택 해제",
+      "mediaSort": {
+        "title": "순서 변경",
+        "hint": "왼쪽 손잡이를 길게 눌러 위아래로 끌어 주세요"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "다시 시도해 주세요",
@@ -2368,12 +2372,15 @@
     "noResults": "결과 없음",
     "messageMatchCount": "관련 메시지 {{count}}건",
     "placeholder": "검색...",
-    "placeholderHint": "키워드를 입력해 채팅과 친구를 검색하세요",
+    "placeholderHint": "키워드를 입력해 연락처, 그룹, 채팅 기록, 노트를 검색하세요",
     "sections": {
       "chats": "채팅",
-      "friends": "친구"
+      "contacts": "연락처",
+      "groups": "그룹 채팅",
+      "notes": "노트"
     },
-    "title": "검색"
+    "title": "검색",
+    "globalPlaceholder": "연락처, 그룹, 채팅 기록, 노트 검색"
   },
   "contacts": {
     "title": "연락처",
@@ -4166,7 +4173,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "보안 질문의 답이 올바르지 않습니다",
     "CHAT_CLEAR_REQUEST_HANDLED": "이미 처리된 요청입니다",
     "CHAT_PIN_LIMIT_REACHED": "메시지는 최대 5개까지 고정할 수 있어요. 먼저 하나를 해제해 주세요",
-    "NOTE_MEDIA_TYPE_LIMIT": "노트 하나에 사진 9장, 동영상 5개, 인증 동영상 5개까지 추가할 수 있어요"
+    "NOTE_MEDIA_TYPE_LIMIT": "노트 하나에 사진 20장, 동영상 5개, 인증 동영상 5개까지 추가할 수 있어요"
   },
   "qr": {
     "loginDeprecatedTitle": "QR 로그인을 사용할 수 없습니다",
