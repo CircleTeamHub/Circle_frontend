@@ -1,4 +1,9 @@
-import { getGroupLogHref, getUserProfileScopeFromSegments } from '@/features/user/utils/routes';
+import {
+  getGroupAutoReplyHref,
+  getGroupLogHref,
+  getGroupWelcomeHref,
+  getUserProfileScopeFromSegments,
+} from '@/features/user/utils/routes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -448,6 +453,14 @@ function GroupManageContent() {
     router.push(getGroupLogHref(scope, { conversationID, title: params.title }));
   }, [conversationID, params.title, scope]);
 
+  const handleOpenWelcome = useCallback(() => {
+    router.push(getGroupWelcomeHref(scope, { conversationID }));
+  }, [conversationID, scope]);
+
+  const handleOpenAutoReply = useCallback(() => {
+    router.push(getGroupAutoReplyHref(scope, { conversationID }));
+  }, [conversationID, scope]);
+
   const handleOpenAbnormal = useCallback(() => {
     router.push({
       pathname: `/(tabs)/${scope}/group-abnormal-members`,
@@ -698,6 +711,24 @@ function GroupManageContent() {
           title={t('chat.groupManagement.memberPermissions', { defaultValue: '成员权限' })}
         >
           {renderPolicyRows(MEMBER_POLICY_KEYS)}
+        </ManageSection>
+
+        <ManageSection title={t('groupAutoMessages.section', { defaultValue: '自动消息' })}>
+          <ManageLinkRow
+            icon="hand-left-outline"
+            label={t('groupAutoMessages.welcomeTitle', { defaultValue: '入群欢迎语' })}
+            subtitle={t('groupAutoMessages.welcomeEntryHint', { defaultValue: '新成员进群时自动 @ 对方' })}
+            onPress={handleOpenWelcome}
+            testID="group-manage-welcome"
+          />
+          <Divider />
+          <ManageLinkRow
+            icon="chatbubbles-outline"
+            label={t('groupAutoMessages.replyTitle', { defaultValue: '关键词自动回复' })}
+            subtitle={t('groupAutoMessages.replyEntryHint', { defaultValue: '消息含关键词时自动回复' })}
+            onPress={handleOpenAutoReply}
+            testID="group-manage-auto-reply"
+          />
         </ManageSection>
 
         <ManageSection>

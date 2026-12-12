@@ -400,3 +400,26 @@ test(
     }
   },
 );
+
+test(
+  'group log screen shows exactly the kinds the backend still records',
+  { skip: !hasBackend && 'circle_be not checked out beside circle-im' },
+  () => {
+    const service = fs.readFileSync(
+      path.join(BACKEND_ROOT, 'src/chat/chat-group-event.service.ts'),
+      'utf8',
+    );
+    const block = service.match(/IMPORTANT_GROUP_EVENT_KINDS = \[([\s\S]*?)\]/);
+    assert.ok(block, 'backend lacks IMPORTANT_GROUP_EVENT_KINDS');
+    const backendKinds = [...block[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
+    const screen = read('src/features/chat/screens/GroupLogScreen.tsx');
+    const labels = screen.match(/const EVENT_LABELS[^=]*= \{([\s\S]*?)\};/);
+    assert.ok(labels, 'GroupLogScreen lacks EVENT_LABELS');
+    const clientKinds = [...labels[1].matchAll(/'([a-z-]+)':/g)].map((m) => m[1]);
+    assert.deepEqual([...clientKinds].sort(), [...backendKinds].sort());
+    // 11.16 清单第 48 条:建群、清空群记录不进群日志。
+    for (const kind of ['group-created', 'history-cleared']) {
+      assert.ok(!backendKinds.includes(kind), `group log still records ${kind}`);
+    }
+  },
+);

@@ -631,6 +631,50 @@ export function getGroupLogHref(
   }
 }
 
+/** 入群欢迎语(群主/管理员)。与群日志同栈:从群管理页 push 进去。 */
+export function getGroupWelcomeHref(
+  scope: UserProfileScope,
+  params: { conversationID: string },
+): Href {
+  const routeParams = { conversationID: params.conversationID };
+
+  switch (scope) {
+    case 'contacts':
+      return { pathname: '/(tabs)/contacts/group-welcome', params: routeParams } as unknown as Href;
+    case 'profile':
+      return { pathname: '/(tabs)/profile/group-welcome', params: routeParams } as unknown as Href;
+    case 'discover':
+      return { pathname: '/(tabs)/discover/group-welcome', params: routeParams } as unknown as Href;
+    case 'explore':
+      return { pathname: '/(tabs)/explore/group-welcome', params: routeParams } as unknown as Href;
+    case 'messages':
+    default:
+      return { pathname: '/(tabs)/messages/group-welcome', params: routeParams } as unknown as Href;
+  }
+}
+
+/** 关键词自动回复(群主/管理员)。与群日志同栈:从群管理页 push 进去。 */
+export function getGroupAutoReplyHref(
+  scope: UserProfileScope,
+  params: { conversationID: string },
+): Href {
+  const routeParams = { conversationID: params.conversationID };
+
+  switch (scope) {
+    case 'contacts':
+      return { pathname: '/(tabs)/contacts/group-auto-reply', params: routeParams } as unknown as Href;
+    case 'profile':
+      return { pathname: '/(tabs)/profile/group-auto-reply', params: routeParams } as unknown as Href;
+    case 'discover':
+      return { pathname: '/(tabs)/discover/group-auto-reply', params: routeParams } as unknown as Href;
+    case 'explore':
+      return { pathname: '/(tabs)/explore/group-auto-reply', params: routeParams } as unknown as Href;
+    case 'messages':
+    default:
+      return { pathname: '/(tabs)/messages/group-auto-reply', params: routeParams } as unknown as Href;
+  }
+}
+
 /** 群管理(设管理员/禁言/移出)。与群日志同栈:从群设置页 push 进去。 */
 export function getGroupManageHref(
   scope: UserProfileScope,

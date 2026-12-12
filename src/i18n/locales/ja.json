@@ -4377,7 +4377,6 @@
     "operator": "操作者",
     "detail": "詳細",
     "events": {
-      "created": "グループ作成",
       "joined": "グループ参加",
       "left": "グループ退会",
       "removed": "メンバー削除",
@@ -4385,11 +4384,41 @@
       "silenced": "発言禁止",
       "unsilenced": "発言禁止解除",
       "ownerTransferred": "オーナー譲渡",
-      "historyCleared": "履歴削除",
       "muteAll": "全員の発言設定",
       "policy": "権限変更",
       "application": "参加申請",
       "blacklist": "参加禁止"
+    }
+  },
+  "groupAutoMessages": {
+    "replyConflict": "ほかの管理者がルールを更新しました。最新のルールを確認してから保存してください。",
+    "ruleChanged": "このルールは変更または削除されました。編集画面を閉じて最新のルールを確認してください。",
+    "section": "自動メッセージ",
+    "welcomeTitle": "参加時のあいさつ",
+    "welcomeEntryHint": "新メンバーの参加時に自動で@します",
+    "replyTitle": "キーワード自動返信",
+    "replyEntryHint": "キーワードを含むメッセージに自動返信",
+    "loadFailed": "自動メッセージの設定を読み込めませんでした",
+    "welcomeSection": "あいさつの内容",
+    "welcomePlaceholder": "例：ようこそ！まずはお知らせを読んでください",
+    "welcomeHint": "新しいメンバーが参加すると、グループオーナーがそのメンバーを@してこのメッセージを自動送信します。空欄にするとオフになります。",
+    "welcomeSaveFailed": "あいさつを保存できませんでした",
+    "rulesSection": "キーワードルール",
+    "replyHint": "メンバーのメッセージにキーワードが含まれると、グループオーナーが自動で返信します。同じキーワードへの返信は30秒に1回までです。",
+    "replySaveFailed": "自動返信を保存できませんでした",
+    "empty": "自動返信ルールはまだありません",
+    "addRule": "ルールを追加",
+    "editRule": "ルールを編集",
+    "deleteRuleNamed": "ルールを削除：{{keyword}}",
+    "deleteTitle": "この自動返信を削除しますか？",
+    "keywordLabel": "キーワード",
+    "keywordPlaceholder": "例：価格",
+    "replyLabel": "返信内容",
+    "replyPlaceholder": "キーワードを含むメッセージに自動で送信されます",
+    "errors": {
+      "keywordRequired": "キーワードを入力してください",
+      "replyRequired": "返信内容を入力してください",
+      "keywordDuplicate": "同じキーワードがすでにあります"
     }
   },
   "securityQuestions": {

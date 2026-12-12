@@ -31,6 +31,11 @@ interface BottomSheetModalProps {
   backdropStyle?: StyleProp<ViewStyle>;
   sheetStyle?: StyleProp<ViewStyle>;
   closeOnBackdropPress?: boolean;
+  /**
+   * false 时下拉、点蒙层、安卓返回键都不关面板(下拉松手弹回)。用于保存进行中:
+   * 面板被拖走但 onClose 被忽略的话，Modal 仍在、面板停在屏外，只剩一层蒙层。
+   */
+  dismissible?: boolean;
   statusBarTranslucent?: boolean;
   avoidKeyboard?: boolean;
   /**
@@ -165,6 +170,7 @@ export function BottomSheetModal({
   backdropStyle,
   sheetStyle,
   closeOnBackdropPress = true,
+  dismissible = true,
   statusBarTranslucent = true,
   avoidKeyboard = true,
   onDismiss,
@@ -177,6 +183,8 @@ export function BottomSheetModal({
   const dragY = useRef(new Animated.Value(0)).current;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const dismissibleRef = useRef(dismissible);
+  dismissibleRef.current = dismissible;
   // 面板上沿在 Modal 根坐标系里的位置；Modal 铺满窗口，与触摸的 pageY 同一坐标系。
   const sheetTopRef = useRef<number | null>(null);
   // 手指按下的位置。PanResponder 的 y0 要到接管时才赋值：接管前是 0，接管时是当时手指的
@@ -251,8 +259,8 @@ export function BottomSheetModal({
           sheetHeightRef.current * DISMISS_HEIGHT_RATIO,
         );
         const shouldDismiss =
-          dragged > distanceThreshold ||
-          (gesture.vy > DISMISS_VELOCITY && dragged > DISMISS_FLING_MIN_DISTANCE);
+          dismissibleRef.current && (dragged > distanceThreshold ||
+          (gesture.vy > DISMISS_VELOCITY && dragged > DISMISS_FLING_MIN_DISTANCE));
         if (shouldDismiss) {
           Animated.timing(dragY, {
             toValue: Math.max(sheetHeightRef.current, 260),
@@ -317,7 +325,7 @@ export function BottomSheetModal({
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={dismissible ? onClose : undefined}
       onDismiss={onDismiss}
       statusBarTranslucent={statusBarTranslucent}
     >
@@ -328,7 +336,7 @@ export function BottomSheetModal({
           testID="bottom-sheet-backdrop"
           accessible={false}
           style={[StyleSheet.absoluteFill, d.backdrop, backdropStyle]}
-          onPress={closeOnBackdropPress ? onClose : undefined}
+          onPress={closeOnBackdropPress && dismissible ? onClose : undefined}
         />
         {/* 面板里有输入框时，键盘弹起把整个面板顶上去；蒙层仍铺满全屏。
             各个 sheet 不要再自己套避让容器，嵌套会按父容器坐标重复算。 */}

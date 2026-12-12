@@ -103,6 +103,21 @@ test('omits name/avatar/notice edits from the important log list', async () => {
   expect(screen.queryByText('Routine edit')).toBeNull();
 });
 
+// 11.16 清单第 48 条:群日志不看建群、清空群记录;后端未升级时返回的旧行也要藏住。
+test('hides group-created and history-cleared rows', async () => {
+  jest.mocked(fetchChatGroupEvents).mockResolvedValue({ events: [
+    { ...event('created', 'Creator'), kind: 'group-created' },
+    { ...event('cleared', 'Clearer'), kind: 'history-cleared' },
+    { ...event('left', 'Leaver'), kind: 'member-left' },
+    { ...event('removed', 'Kicked'), kind: 'member-removed' },
+  ], nextCursor: null });
+  render(<GroupLogScreen />);
+  await screen.findByText('Leaver');
+  expect(screen.getByText('Kicked')).toBeTruthy();
+  expect(screen.queryByText('Creator')).toBeNull();
+  expect(screen.queryByText('Clearer')).toBeNull();
+});
+
 test('keeps group aliases and the unknown-account fallback on identity cards', async () => {
   jest.mocked(fetchChatGroupEvents).mockResolvedValue({ events: [{ ...event('alias', 'Account name'), targets: [
     { id: 'alias-user', nickname: 'Account name', alias: 'Group alias', avatarUrl: null },
