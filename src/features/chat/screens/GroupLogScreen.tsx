@@ -16,11 +16,13 @@ import { reportHandledFailure } from '@/observability/report-failure';
 import { Radius, Spacing, Typography, useTheme } from '@/theme';
 
 const PAGE_SIZE = 50;
+// 与后端 IMPORTANT_GROUP_EVENT_KINDS 一一对应(跨仓契约测试守着):只列成员进出和管理操作。
+// 建群、清空群记录不进群日志(11.16 清单第 48 条);旧后端返回的这类行在这里滤掉。
 const EVENT_LABELS: Record<string, string> = {
-  'group-created': 'created', 'member-joined': 'joined', 'member-left': 'left',
+  'member-joined': 'joined', 'member-left': 'left',
   'member-removed': 'removed', 'member-role-changed': 'roleChanged',
   'member-silenced': 'silenced', 'member-unsilenced': 'unsilenced',
-  'owner-transferred': 'ownerTransferred', 'history-cleared': 'historyCleared',
+  'owner-transferred': 'ownerTransferred',
   'mute-all-changed': 'muteAll', 'policy-changed': 'policy',
   'admission-reviewed': 'application', 'member-banned': 'blacklist',
 };
@@ -161,7 +163,7 @@ export default function GroupLogScreen() {
             {item.review.inviter ? row('inviter', renderPerson(item.review.inviter)) : null}
           </> : null}
           {operator ? row('operator', renderPerson(operator)) : null}
-          {!['member-joined', 'member-left', 'member-removed', 'admission-reviewed', 'member-banned', 'group-created'].includes(item.kind)
+          {!['member-joined', 'member-left', 'member-removed', 'admission-reviewed', 'member-banned'].includes(item.kind)
             ? row('detail', <Text style={[s.valueText, { color: colors.textSecondary }]}>{groupEventText(item)}</Text>) : null}
         </View>;
       }} />}

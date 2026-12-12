@@ -615,6 +615,21 @@ export interface ChatGroupPoliciesDto {
   membersCanAddFriends: boolean;
 }
 
+/** 关键词自动回复一条:成员消息含 keyword 时群主身份回复 replyText。 */
+export interface ChatGroupAutoReplyRuleDto {
+  id: string;
+  keyword: string;
+  replyText: string;
+}
+
+/** 群自动消息设置(GET/PUT /chat/conversations/:id/auto-messages*;群主/管理员)。 */
+export interface ChatGroupAutoMessagesDto {
+  /** 入群欢迎语;空串 = 关闭。 */
+  welcomeText: string;
+  autoReplies: ChatGroupAutoReplyRuleDto[];
+  replyRevision: string;
+}
+
 /** 禁言/解除禁言的响应:目标成员的最新禁言状态。 */
 export interface ChatMemberSilenceDto {
   userId: string;
