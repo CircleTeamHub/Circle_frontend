@@ -4392,7 +4392,7 @@
     "empty": "自動返信ルールはまだありません",
     "addRule": "ルールを追加",
     "editRule": "ルールを編集",
-    "deleteRule": "ルールを削除",
+    "deleteRuleNamed": "ルールを削除：{{keyword}}",
     "deleteTitle": "この自動返信を削除しますか？",
     "keywordLabel": "キーワード",
     "keywordPlaceholder": "例：価格",

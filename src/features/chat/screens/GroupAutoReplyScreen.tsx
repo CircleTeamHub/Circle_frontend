@@ -148,7 +148,10 @@ export default function GroupAutoReplyScreen() {
     setFormError(null);
     const failure = await persist(buildAutoReplyPayload(rules, draft, editor.editingId), replyRevision);
     if (failure) setFormError(failure);
-    else setEditor(null);
+    else {
+      setEditor(null);
+      setListError(null);
+    }
   }, [editor, persist, replyRevision, rules, saving, t]);
 
   const handleDelete = useCallback((rule: ChatGroupAutoReplyRuleDto) => {

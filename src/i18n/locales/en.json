@@ -4401,7 +4401,7 @@
     "empty": "No auto-reply rules yet",
     "addRule": "Add rule",
     "editRule": "Edit rule",
-    "deleteRule": "Delete rule",
+    "deleteRuleNamed": "Delete rule: {{keyword}}",
     "deleteTitle": "Delete this auto-reply?",
     "keywordLabel": "Keyword",
     "keywordPlaceholder": "e.g. price",

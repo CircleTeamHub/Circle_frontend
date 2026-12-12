@@ -74,7 +74,7 @@ export function AutoReplyRuleForm({
   }), [colors, insets.bottom, saving]);
 
   return (
-    <BottomSheetModal visible={visible} onClose={saving ? () => undefined : onCancel} sheetStyle={[s.sheet, d.sheet]}>
+    <BottomSheetModal visible={visible} onClose={onCancel} dismissible={!saving} sheetStyle={[s.sheet, d.sheet]}>
       <View style={s.header}>
         <Pressable style={s.headerButton} accessibilityRole="button" disabled={saving} onPress={onCancel}>
           <Text style={d.cancel}>{t('common.cancel', { defaultValue: '取消' })}</Text>

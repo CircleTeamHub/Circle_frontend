@@ -4,11 +4,13 @@ import GroupWelcomeScreen from './GroupWelcomeScreen';
 import { fetchGroupAutoMessages, updateGroupWelcomeText } from '@/chat-core/api';
 
 const mockBack = jest.fn();
+const mockIsFocused = jest.fn(() => true);
 const mockAuth = { sessionEpoch: 1, user: { id: 'me' } };
 
 jest.mock('expo-router', () => ({
   router: { back: () => mockBack() },
   useLocalSearchParams: () => ({ conversationID: 'group-1' }),
+  useNavigation: () => ({ isFocused: mockIsFocused }),
 }));
 jest.mock('@/stores/authStore', () => ({
   useAuthStore: Object.assign(
@@ -58,6 +60,7 @@ const updateMock = updateGroupWelcomeText as jest.MockedFunction<typeof updateGr
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIsFocused.mockReturnValue(true);
   fetchMock.mockResolvedValue({ welcomeText: '欢迎新朋友', autoReplies: [], replyRevision: 'a'.repeat(64) });
 });
 
@@ -78,6 +81,21 @@ it('trims the text before saving and goes back on success', async () => {
 
   await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
   expect(updateMock).toHaveBeenCalledWith('group-1', '大家好');
+});
+
+// 回归:网慢时点保存后先返回群管理页,PUT 晚到时 router.back() 会把群管理页也退掉。
+it('does not navigate back when the user already left before the save finished', async () => {
+  updateMock.mockResolvedValue({ welcomeText: '大家好', autoReplies: [], replyRevision: 'a'.repeat(64) });
+  render(<GroupWelcomeScreen />);
+  await waitFor(() => expect(screen.getByTestId('group-welcome-input').props.value).toBe('欢迎新朋友'));
+
+  mockIsFocused.mockReturnValue(false);
+  fireEvent.changeText(screen.getByTestId('group-welcome-input'), '大家好');
+  fireEvent.press(screen.getByTestId('group-welcome-save'));
+
+  await waitFor(() => expect(updateMock).toHaveBeenCalledWith('group-1', '大家好'));
+  await waitFor(() => expect(screen.getByTestId('group-welcome-save').props.accessibilityState.disabled).toBe(true));
+  expect(mockBack).not.toHaveBeenCalled();
 });
 
 it('saves an empty string to turn the welcome message off', async () => {

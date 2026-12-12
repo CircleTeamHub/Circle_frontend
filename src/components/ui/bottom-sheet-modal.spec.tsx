@@ -145,6 +145,20 @@ test('closeOnBackdropPress=false leaves the backdrop inert', () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+// 回归:保存中把面板拖走、onClose 又被忽略,Modal 还开着但面板停在屏外,只剩一层蒙层。
+test('dismissible=false springs a long drag back and ignores the backdrop', () => {
+  const onClose = jest.fn();
+  render(<BottomSheetModal visible onClose={onClose} dismissible={false}><Text>content</Text></BottomSheetModal>);
+  fireEvent(screen.getByTestId('bottom-sheet-content'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 400, width: 390, height: 400 } },
+  });
+  springSpy.mockClear();
+  drag(420, 300);
+  fireEvent.press(screen.getByTestId('bottom-sheet-backdrop'));
+  expect(onClose).not.toHaveBeenCalled();
+  expect(springSpy).toHaveBeenCalled();
+});
+
 // 接管时 dy 已经清零,再减一次激活距离,手指要多走 10pt 面板才动,关闭门槛也跟着偏高。
 test('the drag is measured from the moment the sheet takes the gesture', () => {
   const onClose = renderSheetAt(400);

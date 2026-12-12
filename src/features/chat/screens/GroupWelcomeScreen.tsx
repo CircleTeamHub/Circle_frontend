@@ -8,7 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -59,6 +59,7 @@ export default function GroupWelcomeScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const navigation = useNavigation();
   const params = useLocalSearchParams<{ conversationID?: string }>();
   const conversationID = typeof params.conversationID === 'string' ? params.conversationID : '';
   const { settings, loading, loadError, reload, applySettings } = useGroupAutoMessages(conversationID);
@@ -97,7 +98,8 @@ export default function GroupWelcomeScreen() {
       const next = await updateGroupWelcomeText(conversationID, text.trim());
       if (useAuthStore.getState().sessionEpoch !== epoch) return;
       applySettings(next);
-      router.back();
+      // 保存中用户可能已先返回;router.back() 退的是当前聚焦页，不判断会把上一页也退掉。
+      if (navigation.isFocused()) router.back();
     } catch (error) {
       reportHandledFailure('groupAutoMessages', 'saveWelcome', error);
       setSaveError(getApiErrorMessage(
@@ -107,7 +109,7 @@ export default function GroupWelcomeScreen() {
     } finally {
       setSaving(false);
     }
-  }, [applySettings, canSave, conversationID, t, text]);
+  }, [applySettings, canSave, conversationID, navigation, t, text]);
 
   const error = saveError ?? (settings === null ? loadError : null);
   const saveLabel = t('common.save', { defaultValue: '保存' });

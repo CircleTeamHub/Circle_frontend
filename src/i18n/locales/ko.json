@@ -4392,7 +4392,7 @@
     "empty": "아직 자동 답장 규칙이 없습니다",
     "addRule": "규칙 추가",
     "editRule": "규칙 편집",
-    "deleteRule": "규칙 삭제",
+    "deleteRuleNamed": "규칙 삭제: {{keyword}}",
     "deleteTitle": "이 자동 답장을 삭제할까요?",
     "keywordLabel": "키워드",
     "keywordPlaceholder": "예: 가격",

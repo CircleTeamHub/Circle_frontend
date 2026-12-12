@@ -47,7 +47,7 @@ export const AutoReplyRuleRow = memo(function AutoReplyRuleRow({
         style={s.body}
         disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel={t('groupAutoMessages.editRule', { defaultValue: '编辑规则' })}
+        accessibilityHint={t('groupAutoMessages.editRule', { defaultValue: '编辑规则' })}
         onPress={() => onEdit(rule)}
       >
         <Text style={[s.keyword, d.keyword]} numberOfLines={1}>{rule.keyword}</Text>
@@ -58,7 +58,10 @@ export const AutoReplyRuleRow = memo(function AutoReplyRuleRow({
         style={s.delete}
         disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel={t('groupAutoMessages.deleteRule', { defaultValue: '删除规则' })}
+        accessibilityLabel={t('groupAutoMessages.deleteRuleNamed', {
+          keyword: rule.keyword,
+          defaultValue: '删除规则：{{keyword}}',
+        })}
         onPress={() => onDelete(rule)}
       >
         <Ionicons name="trash-outline" size={20} color={colors.danger} />

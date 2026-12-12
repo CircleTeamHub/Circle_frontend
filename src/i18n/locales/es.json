@@ -4401,7 +4401,7 @@
     "empty": "Aún no hay reglas de respuesta automática",
     "addRule": "Añadir regla",
     "editRule": "Editar regla",
-    "deleteRule": "Eliminar regla",
+    "deleteRuleNamed": "Eliminar regla: {{keyword}}",
     "deleteTitle": "¿Eliminar esta respuesta automática?",
     "keywordLabel": "Palabra clave",
     "keywordPlaceholder": "Ej.: precio",

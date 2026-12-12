@@ -28,7 +28,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 // 与真实 react-i18next 一样返回稳定的 t,否则依赖 t 的加载回调每次渲染都会重拉。
-const mockT = (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key;
+const mockT = (key: string, options?: { defaultValue?: string } & Record<string, unknown>) =>
+  (options?.defaultValue ?? key).replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options?.[name] ?? ''));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockT }) }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('@/theme', () => ({
@@ -174,6 +175,33 @@ it('blocks empty keyword and empty reply', async () => {
   fireEvent.press(screen.getByTestId('auto-reply-form-save'));
   expect(screen.getByText('请填写回复内容')).toBeTruthy();
   expect(replaceMock).not.toHaveBeenCalled();
+});
+
+it('names the rule in the delete button label for screen readers', async () => {
+  await renderLoaded();
+  expect(screen.getByLabelText('删除规则：地址')).toBeTruthy();
+});
+
+// 回归:删除失败的横幅在之后新增/编辑成功时仍挂着。
+it('clears a failed-delete banner once a later save succeeds', async () => {
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  replaceMock.mockRejectedValueOnce(new Error('NETWORK'));
+  await renderLoaded();
+  fireEvent.press(screen.getByTestId('auto-reply-delete-r2'));
+  const buttons = alertSpy.mock.calls[0][2] as AlertButton[];
+  await act(async () => {
+    buttons.find((button) => button.style === 'destructive')?.onPress?.();
+  });
+  expect(await screen.findByText('mapped:NETWORK:自动回复保存失败')).toBeTruthy();
+
+  fireEvent.press(screen.getByTestId('group-auto-reply-add'));
+  fireEvent.changeText(screen.getByTestId('auto-reply-form-keyword'), '营业时间');
+  fireEvent.changeText(screen.getByTestId('auto-reply-form-reply'), '9 点');
+  fireEvent.press(screen.getByTestId('auto-reply-form-save'));
+
+  expect(await screen.findByText('营业时间')).toBeTruthy();
+  expect(screen.queryByText('mapped:NETWORK:自动回复保存失败')).toBeNull();
+  alertSpy.mockRestore();
 });
 
 it('shows save failures through getApiErrorMessage and keeps the old list', async () => {
