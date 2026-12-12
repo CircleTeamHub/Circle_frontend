@@ -104,10 +104,19 @@ export function mapNotificationToRow(
     };
   }
   const name = n.fromUser?.nickname ?? t('notifications.system');
-  const summary = t(`notifications.summary.${n.type}`, {
+  const baseSummary = t(`notifications.summary.${n.type}`, {
     defaultValue: n.content || t('notifications.summary.default'),
     circle: n.fromCircle?.name ?? '',
   });
+  // 报名 / 自动结束 / 协作认可这几类帖子通知前面标上是哪个圈子的帖子。
+  const postCircle = n.fromCirclePost?.circleName?.trim();
+  const summary = postCircle
+    ? t('notifications.summary.withPostCircle', {
+        circle: postCircle,
+        summary: baseSummary,
+        defaultValue: '「{{circle}}」{{summary}}',
+      })
+    : baseSummary;
   return {
     id: n.id,
     avatarName: name,

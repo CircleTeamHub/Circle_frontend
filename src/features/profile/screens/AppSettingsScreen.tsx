@@ -242,10 +242,15 @@ const APPEARANCE_SEARCH_ROWS: AppSettingsRow[] = [
     labelKey: 'settingsDetails.appearance.pinnedFoldCount',
     route: '/(tabs)/profile/settings-appearance',
   },
+  {
+    id: 'appearance-show-original-group-name',
+    labelKey: 'settingsDetails.appearance.showOriginalGroupName',
+    route: '/(tabs)/profile/settings-appearance',
+  },
 ];
 
 const PRIVACY_SEARCH_ROWS: AppSettingsRow[] = [
-  ...['onlineTime', 'singleTyping', 'groupTyping', 'allowFriendGroupDirectJoin'].map(key => ({
+  ...['onlineTime', 'singleTyping', 'groupTyping'].map(key => ({
     id: `privacy-${key}`,
     labelKey: `settingsDetails.privacy.${key}`,
     route: '/(tabs)/profile/settings-privacy',

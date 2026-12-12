@@ -347,6 +347,7 @@
     "newGroupNameRequired": "请填写群聊名称",
     "newGroupCreateFailed": "创建群聊失败：{{error}}",
     "newGroupDefaultName": "群聊",
+    "previewWithSender": "{{name}}：{{preview}}",
     "inviteGroupMembersTitle": "邀请好友",
     "inviteGroupMembersSubtitle": "邀请好友加入 {{groupName}}",
     "inviteGroupMembersRule": "群成员不超过 30 人时，好友直接入群；超过 30 人后需对方同意",
@@ -436,6 +437,7 @@
       "CIRCLE_INVITATION_REJECTED": "你在「{{circle}}」的一个邀请名额被拒",
       "CIRCLE_ADMIN_OVERRIDE_APPROVED": "管理员通过了你在「{{circle}}」的申请",
       "CIRCLE_POST_SIGNUP_CREATED": "报名了你的圈子帖子",
+      "withPostCircle": "「{{circle}}」{{summary}}",
       "CIRCLE_POST_AUTO_ENDED": "给合作愉快的朋友点个赞吧",
       "CIRCLE_POST_COLLABORATION_RECOGNIZED": "和你合作很愉快，给你点了个赞",
       "CIRCLE_INVITATION_RECEIVED": "邀请你加入「{{circle}}」",
@@ -547,6 +549,7 @@
       "expandedComposerTitle": "编辑消息",
       "disappearingMessageNotice": "你发送的新消息将在对方已读 {{duration}} 后消失。",
       "personalDisappearingMessageNotice": "你发送的新消息将在对方已读 {{duration}} 后消失。",
+      "groupDisappearingMessageNotice": "你在本群发送的新消息将在发出 {{duration}} 后消失。",
       "attachmentPanelLabel": "打开附件面板",
       "voiceInputLabel": "语音输入",
       "emojiPanelLabel": "打开表情面板",
@@ -916,7 +919,8 @@
       },
       "noteOffShelf": "下架",
       "groupNotes": "群笔记",
-      "boundNotesHint": "群主关联到本群的笔记，状态会随群主的设置实时更新。"
+      "boundNotesHint": "群主关联到本群的笔记，状态会随群主的设置实时更新。",
+      "noCity": "未填城市"
     },
     "groupEvent": {
       "system": "系统",
@@ -2932,19 +2936,19 @@
   },
   "tempChats": {
     "title": "坐席",
-    "create": "创建临时聊天",
+    "create": "创建坐席聊天",
     "refresh": "刷新坐席列表",
-    "loading": "正在加载临时聊天",
-    "createFailed": "创建临时聊天失败",
-    "loadFailed": "加载临时聊天失败",
-    "openFailed": "进入临时聊天失败，请重试",
-    "expiredNow": "该临时聊天已过期。",
-    "empty": "暂无临时聊天",
+    "loading": "正在加载坐席聊天",
+    "createFailed": "创建坐席聊天失败",
+    "loadFailed": "加载坐席聊天失败",
+    "openFailed": "进入坐席聊天失败，请重试",
+    "expiredNow": "该坐席聊天已过期。",
+    "empty": "暂无坐席聊天",
     "guests": "访客 {{count}}/{{max}}",
     "expiresAt": "{{time}} 过期",
-    "createTitle": "新建临时聊天",
+    "createTitle": "新建坐席聊天",
     "titleLabel": "标题",
-    "titlePlaceholder": "临时聊天",
+    "titlePlaceholder": "坐席聊天",
     "durationLabel": "有效期",
     "membersLabel": "人数上限",
     "membersUnit": "{{count}} 人",
@@ -2962,14 +2966,14 @@
     "copyFailed": "复制失败，请重试",
     "inviteLink": "邀请链接",
     "copyLink": "复制链接",
-    "endConfirmTitle": "结束该临时聊天？",
+    "endConfirmTitle": "结束该坐席聊天？",
     "endConfirmMessage": "结束后访客将被移出且无法再加入。",
     "endConfirm": "结束",
     "endFailed": "结束失败，请重试",
     "actionDelete": "删除",
-    "deleteConfirmTitle": "删除该临时聊天？",
+    "deleteConfirmTitle": "删除该坐席聊天？",
     "deleteConfirmMessage": "删除后将从列表中移除，对应的会话也会一并移除。",
-    "deleteActiveConfirmMessage": "该临时聊天仍在进行中。删除会先结束聊天、移出所有访客，邀请链接随即失效。",
+    "deleteActiveConfirmMessage": "该坐席聊天仍在进行中。删除会先结束聊天、移出所有访客，邀请链接随即失效。",
     "deleteConfirm": "删除",
     "deleteFailed": "删除失败，请重试",
     "status": {
@@ -3170,7 +3174,11 @@
       },
       "unsupportedAudio": "不支持此音频格式，请选择 M4A、MP3、AAC、WAV、OGG 或 WebM 文件",
       "cityLabel": "城市",
-      "cityClear": "不选城市"
+      "cityClear": "不选城市",
+      "mediaSort": {
+        "title": "调整顺序",
+        "hint": "按住左侧把手上下拖动"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "请稍后重试",
@@ -3186,7 +3194,7 @@
       },
       "videoRejectedTitle": "视频无法上传",
       "videosRejectedMessage": "已跳过 {{count}} 个不符合要求的视频",
-      "videoTooLargeMessage": "请选择 200MB 以内的视频",
+      "videoTooLargeMessage": "请选择 100MB 以内的视频",
       "videoTooLongMessage": "请选择 10 分钟以内的视频",
       "mediaTypeLimitTitle": "已达上限",
       "mediaTypeLimitFull": "{{limit}}，已经加满了。",
@@ -3253,7 +3261,7 @@
     "interruptedSaved": "已把 {{count}} 篇没保存完的编辑存成笔记",
     "resumeInterrupted": "继续编辑未保存的笔记",
     "unlistedTitle": "已下架笔记",
-    "unlistedAutoDeleteHint": "下架 60 天后自动删除。到期前可在笔记菜单中重新上架。别人仍能看到，显示为「下架」。",
+    "unlistedAutoDeleteHint": "下架 60 天后自动删除，期间可在这里重新上架；别人仍能看到，显示为「下架」。",
     "format": {
       "fullDate": "{{year}}年{{month}}月{{day}}日 · {{weekday}}",
       "groupOverflow": "{{first}}、{{second}} +{{extra}}",
@@ -3271,6 +3279,7 @@
       }
     },
     "stats": "共 {{groupCount}} 个分组，合计 {{noteCount}} 条笔记",
+    "statsWithUnlisted": "共 {{groupCount}} 个分组，合计 {{noteCount}} 条笔记，其中 {{unlistedCount}} 条已下架",
     "noteCount": "{{count}} 条笔记",
     "tabs": {
       "all": "全部",
@@ -3433,19 +3442,26 @@
       "dragHandle": "拖动调整位置",
       "moveToFront": "把「{{title}}」移到最前",
       "done": "完成"
-    }
+    },
+    "searchByPlacePlaceholder": "搜索标题、城市、地址或内容",
+    "searchNoResults": "没有找到相关笔记",
+    "unlistedBatchRelist": "批量上架",
+    "unlistedRelistSelected": "上架（{{count}}）"
   },
   "search": {
     "loadFriendsFailed": "好友列表加载失败，请稍后重试",
     "noResults": "暂无匹配结果",
     "messageMatchCount": "{{count}} 条相关聊天记录",
     "placeholder": "搜索...",
-    "placeholderHint": "输入关键字搜索聊天记录、好友",
+    "placeholderHint": "输入关键字搜索联系人、群聊、聊天记录、笔记",
     "sections": {
       "chats": "聊天记录",
-      "friends": "好友"
+      "contacts": "联系人",
+      "groups": "群聊",
+      "notes": "笔记"
     },
-    "title": "搜索"
+    "title": "搜索",
+    "globalPlaceholder": "搜索联系人、群聊、聊天记录、笔记"
   },
   "share": {
     "title": {
@@ -3981,11 +3997,11 @@
     "INVITATION_VIEW_FORBIDDEN": "你无权查看该邀请",
     "INVITATION_INVALID_CURSOR": "邀请分页已过期，请刷新后重试",
     "TEMP_CHAT_LINK_INVALID": "链接无效",
-    "TEMP_CHAT_ENDED": "临时聊天已结束",
+    "TEMP_CHAT_ENDED": "坐席聊天已结束",
     "TEMP_CHAT_FULL": "人数已满",
     "TEMP_CHAT_CREATOR_ONLY": "只有创建者可以结束",
     "TEMP_CHAT_UPLOAD_QUOTA_EXCEEDED": "上传额度已用尽，请稍后再试",
-    "TEMP_CHAT_DAILY_CREATE_LIMIT": "每天最多创建 5 个临时聊天，今天的次数已用完",
+    "TEMP_CHAT_DAILY_CREATE_LIMIT": "每天最多创建 5 个坐席聊天，今天的次数已用完",
     "PLAZA_MEMBERSHIP_REQUIRED": "升级会员查看圈子动态",
     "PLAZA_NOT_ACTIVE_MEMBER": "只有圈子活跃成员才能发帖",
     "PLAZA_ADMIN_ONLY_POST": "该圈子仅管理员可以发帖",
@@ -4158,7 +4174,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "密保答案不正确",
     "CHAT_CLEAR_REQUEST_HANDLED": "这条申请已经处理过了",
     "CHAT_PIN_LIMIT_REACHED": "最多置顶 5 条消息，请先取消一条再置顶",
-    "NOTE_MEDIA_TYPE_LIMIT": "每条笔记最多 9 张照片、5 个视频、5 个验证视频"
+    "NOTE_MEDIA_TYPE_LIMIT": "每条笔记最多 20 张照片、5 个视频、5 个验证视频"
   },
   "qr": {
     "loginDeprecatedTitle": "二维码登录已停用",

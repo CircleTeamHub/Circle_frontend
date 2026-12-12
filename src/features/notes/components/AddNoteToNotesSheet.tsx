@@ -71,8 +71,10 @@ export function AddNoteToNotesSheet({
   const [skipTitleNextTime, setSkipTitleNextTime] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
   const titleInputRef = useRef<TextInput>(null);
-  // 不再预填拼出来的标题,由用户自己写;留空就不传,由服务端沿用原笔记标题。卡片上的
-  // 标题截断过,也不能拿来当真标题发回去,只用作占位提示。
+  // 预填原标题,用户在它的基础上移动光标改(11.16 测试清单:之前不预填,只能整段重打)。
+  // 没改动或清空就不传,由服务端沿用原笔记的完整标题 —— 卡片上的标题可能截断过,
+  // 原样发回去会把截断版存成新标题。
+  const originalTitle = noteTitle.trim();
   const placeholderTitle = noteTitle.trim() || t('notes.collect.untitled', { defaultValue: '未命名笔记' });
 
   useEffect(() => {
@@ -82,7 +84,7 @@ export function AddNoteToNotesSheet({
     }
     setStep(chooseGroup ? 'group' : 'title');
     setSelectedGroupId(null);
-    setTitle('');
+    setTitle(noteTitle.trim());
     setSkipTitleNextTime(false);
     setCreatingGroup(false);
   }, [visible, noteTitle, chooseGroup]);
@@ -125,7 +127,7 @@ export function AddNoteToNotesSheet({
     const trimmed = title.trim();
     onConfirm({
       targetNoteGroupId: selectedGroupId,
-      ...(trimmed ? { title: trimmed } : {}),
+      ...(trimmed && trimmed !== originalTitle ? { title: trimmed } : {}),
       ...(skipTitleNextTime ? { disableTitleEditing: true } : {}),
     });
   };

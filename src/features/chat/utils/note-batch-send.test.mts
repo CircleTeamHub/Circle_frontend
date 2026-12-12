@@ -284,3 +284,13 @@ test('rolling note-send timestamps carry capacity across queued batches', () => 
 test('selection cap stays at nine notes', () => {
   assert.equal(MAX_NOTE_BATCH_SELECTION, 9);
 });
+
+test('buildNoteSendTasks drops images when only videos were asked for', () => {
+  const note = makeNote();
+  const imported: ImportedNoteChatMedia[] = [
+    { id: 'm-1', section: 'media', type: 'IMAGE', key: 'chat/me/a.jpg' },
+    { id: 'm-2', section: 'media', type: 'VIDEO', key: 'chat/me/b.mp4' },
+  ];
+  const tasks = buildNoteSendTasks(note, options({ media: true, videosOnly: true }), imported, null);
+  assert.deepEqual(tasks.map((task) => task.kind), ['video']);
+});

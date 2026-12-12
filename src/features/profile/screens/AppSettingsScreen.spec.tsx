@@ -104,7 +104,6 @@ test.each([
   ['settingsDetails.privacy.onlineTime', '/(tabs)/profile/settings-privacy'],
   ['settingsDetails.privacy.singleTyping', '/(tabs)/profile/settings-privacy'],
   ['settingsDetails.privacy.groupTyping', '/(tabs)/profile/settings-privacy'],
-  ['settingsDetails.privacy.allowFriendGroupDirectJoin', '/(tabs)/profile/settings-privacy'],
 ])('search finds %s with its dedicated route', (label, route) => {
   render(<AppSettingsScreen />);
   fireEvent.changeText(screen.getByPlaceholderText('appSettings.searchPlaceholder'), label);

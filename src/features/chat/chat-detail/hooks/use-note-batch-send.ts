@@ -174,6 +174,8 @@ export function useNoteBatchSend({
         await runNoteBatchSend([note], {
           card: false,
           media: section === 'media',
+          // 卡片上这个按钮叫「视频」:只发视频,同区的图片不跟着发出去。
+          videosOnly: section === 'media',
           showcase: section === 'showcase',
           location: section === 'location',
         });

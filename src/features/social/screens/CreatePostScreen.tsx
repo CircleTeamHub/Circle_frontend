@@ -171,41 +171,10 @@ const s = StyleSheet.create({
     gap: Spacing.xs,
   },
   photoCount: { ...Typography.small },
-  tagSection: { marginTop: Spacing.md },
-  tagLabel: { ...Typography.caption, marginBottom: Spacing.sm },
   sectionHeading: {
     ...Typography.caption,
     marginTop: Spacing.lg,
     marginBottom: Spacing.xs,
-  },
-  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.sm },
-  tagChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.full,
-  },
-  tagInputRow: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.md },
-  tagInput: {
-    ...Typography.bodyRegular,
-    flex: 1,
-    height: 36,
-    borderWidth: 1,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
-    // Android's EditText adds its own vertical padding, which leaves too little
-    // room inside the fixed 36dp height and clips the glyphs; iOS has none.
-    paddingVertical: 0,
-    textAlignVertical: 'center' as const,
-  },
-  addTagBtn: {
-    height: 36,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.full,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   toggleRow: {
     flexDirection: 'row',
@@ -279,8 +248,6 @@ export default function CreatePostScreen() {
     onError: reportPostMediaUploadFailure,
   });
   const [hornEnabled, setHornEnabled] = useState(false);
-  const [postTags, setPostTags] = useState<string[]>([]);
-  const [postTagInput, setPostTagInput] = useState('');
   const [signupVipRestriction, setSignupVipRestriction] = useState<
     number | null
   >(null);
@@ -514,8 +481,9 @@ export default function CreatePostScreen() {
       const input = {
         content: content.trim(),
         images: uploaded.filter((item) => !item.isVideo).map((item) => item.url),
+        // 关键词标签已从发帖页去掉(11.16 测试清单),字段仍必填,恒传空。
+        tags: [],
         ...(videos.length > 0 ? { videos } : {}),
-        tags: postTags,
         circleIds: selectedCircles.map((c) => c.id),
         cities: selectedCities,
         noteId: selectedNote?.id ?? null,
@@ -558,7 +526,6 @@ export default function CreatePostScreen() {
     settleMedia,
     mediaItems.length,
     content,
-    postTags,
     resetForm,
     selectedCities,
     selectedNote,
@@ -737,64 +704,6 @@ export default function CreatePostScreen() {
           }
           onPress={handleSelectNote}
         />
-        <Divider />
-
-        {/* Post tags */}
-        <View style={s.tagSection}>
-          <Text style={[s.tagLabel, { color: colors.textSecondary }]}>
-            {t('plaza.create.tagsLabel', {
-              max: 5,
-              defaultValue: '关键词标签（最多5个）',
-            })}
-          </Text>
-          <View style={s.tagRow}>
-            {postTags.map((tag, i) => (
-              <Pressable
-                key={tag}
-                onPress={() => setPostTags(postTags.filter((_, idx) => idx !== i))}
-                style={[s.tagChip, { backgroundColor: colors.primary }]}
-              >
-                <Text style={{ color: colors.white, ...Typography.caption }}>#{tag}</Text>
-                <Ionicons name="close" size={12} color={colors.white} />
-              </Pressable>
-            ))}
-          </View>
-          {postTags.length < 5 ? (
-            <View style={s.tagInputRow}>
-              <TextInput
-                placeholder={t('plaza.create.tagPlaceholder', {
-                  defaultValue: '输入标签关键词',
-                })}
-                placeholderTextColor={colors.textSecondary}
-                value={postTagInput}
-                onChangeText={setPostTagInput}
-                onSubmitEditing={() => {
-                  const tag = postTagInput.trim();
-                  if (tag && !postTags.includes(tag)) {
-                    setPostTags([...postTags, tag]);
-                    setPostTagInput('');
-                  }
-                }}
-                maxLength={15}
-                style={[s.tagInput, { borderColor: colors.surfaceBorder, color: colors.text, backgroundColor: colors.surface }]}
-              />
-              <Pressable
-                onPress={() => {
-                  const tag = postTagInput.trim();
-                  if (tag && !postTags.includes(tag)) {
-                    setPostTags([...postTags, tag]);
-                    setPostTagInput('');
-                  }
-                }}
-                style={[s.addTagBtn, { backgroundColor: colors.primary }]}
-              >
-                <Text style={{ color: colors.white, ...Typography.caption }}>
-                  {t('plaza.create.addTag', { defaultValue: '添加' })}
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
         <Divider />
 
         {/* 报名限制 —— 以下三项都绑定 signup* 字段，控制谁能报名 */}

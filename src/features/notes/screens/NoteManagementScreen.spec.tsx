@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import NoteManagementScreen from './NoteManagementScreen';
 
 const mockFocusCallbacks = new Set<() => unknown>();
@@ -64,7 +64,10 @@ jest.mock('@/components/ui/nav-header', () => {
 });
 jest.mock('@/components/ui/bottom-sheet-modal', () => ({ BottomSheetModal: () => null }));
 jest.mock('@/components/ui/floating-action-button', () => ({ FloatingActionButton: () => null }));
-jest.mock('@/features/notes/components/NoteCard', () => ({ NoteCard: () => null }));
+jest.mock('@/features/notes/components/NoteCard', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { NoteCard: ({ note }: { note: { title: string } }) => <Text>{note.title}</Text> };
+});
 jest.mock('@/features/notes/components/GroupBoundNotesReadOnly', () => {
   const { useEffect } = jest.requireActual('react');
   const { Text } = jest.requireActual('react-native');
@@ -140,4 +143,36 @@ test('a first load failure shows the retry page instead of the owner view', asyn
   await waitFor(() => expect(screen.getByText('common.retry')).toBeTruthy());
   expect(screen.queryByText('本群还没有关联笔记')).toBeNull();
   expect(screen.queryByText('member-read-only')).toBeNull();
+});
+
+// 11.16 测试清单第 32 条:群主的笔记管理页同样能搜、按城市分组。
+test('the owner can search the bound notes by address and sees them grouped by city', async () => {
+  mockFetchMembers.mockResolvedValue([{ userId: 'member', role: 'OWNER' }]);
+  mockCachedNotes = null;
+  const bound = (id: string, city: string | null, locationLabel: string | null) => ({
+    id,
+    title: `笔记${id}`,
+    status: 'ACTIVE',
+    ownerId: 'member',
+    sourceConversationID: 'room',
+    city,
+    locationLabel,
+  });
+  jest.mocked(jest.requireMock('@/services/api/notes').fetchNotes).mockResolvedValue([
+    bound('1', '杭州', '西湖店 杭州市西湖区'),
+    bound('2', '上海', '静安店 南京西路 1 号'),
+    bound('3', '上海', '徐汇店 漕溪北路 8 号'),
+  ]);
+  render(<NoteManagementScreen />);
+  await waitFor(() => expect(screen.getByText('笔记1')).toBeTruthy());
+  const order = screen.getAllByText(/^(上海|杭州|笔记\d)$/).map((node) => node.props.children);
+  expect(order).toEqual(['上海', '笔记2', '笔记3', '杭州', '笔记1']);
+
+  fireEvent.changeText(screen.getByTestId('note-search'), '南京西路');
+  expect(screen.getByText('笔记2')).toBeTruthy();
+  expect(screen.queryByText('笔记3')).toBeNull();
+  expect(screen.queryByText('笔记1')).toBeNull();
+
+  fireEvent.changeText(screen.getByTestId('note-search'), '北京');
+  expect(screen.getByText('没有找到相关笔记')).toBeTruthy();
 });

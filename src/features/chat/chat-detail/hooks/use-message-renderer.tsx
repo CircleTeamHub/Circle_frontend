@@ -117,6 +117,10 @@ export interface MessageRendererParams {
   handleQuotePress: (item: ChatMessage) => void;
   selfAvatarUri: string | undefined;
   selfName: string | undefined;
+  /** 群聊里自己发的消息也要带名字行:用它查自己的群昵称和群主/管理员身份。 */
+  currentUserID: string | null | undefined;
+  /** 会话 DTO 上自己的群昵称:null=没设;undefined=老后端没下发，才回落成员表。 */
+  myGroupAlias?: string | null;
   handleToggleReaction: (message: ChatMessage, emoji: string) => void;
   getMessageLongPressHandler: (message: ChatMessage) => (event: GestureResponderEvent) => void;
   handleStartCall: () => void;
@@ -155,6 +159,8 @@ export function useMessageRenderer({
   handleQuotePress,
   selfAvatarUri,
   selfName,
+  currentUserID,
+  myGroupAlias,
   handleToggleReaction,
   getMessageLongPressHandler,
   handleStartCall,
@@ -216,12 +222,40 @@ export function useMessageRenderer({
     !message.outgoing && onMentionSender ? () => onMentionSender(message) : undefined,
   [onMentionSender]);
 
-  // 群聊在接收气泡上方显示发送者名字（微信样式）。senderID 仅接收消息携带。
+  // 群聊在气泡上方显示发送者名字。接收消息靠 senderID;自己发的消息不带 senderID,
+  // 名字取自己的群昵称再回落到账号昵称，右对齐到自己气泡的起点。群昵称以会话 DTO 的
+  // myAlias 为准(与聊天信息页同口径):关了「显示群成员」时成员表是空的，取不到自己。
+  const selfGroupAlias = myGroupAlias !== undefined
+    ? myGroupAlias?.trim()
+    : currentUserID ? groupMemberNames[currentUserID] : undefined;
+  const selfGroupName = selfGroupAlias || selfName;
+  const selfRole = currentUserID ? groupManagerRoles[currentUserID] : undefined;
   const withGroupSenderLabel = useCallback(
     (message: ChatMessage, node: ReactElement): ReactElement => {
-      if (!isGroupChat || !message.senderID) {
-        return node;
+      if (!isGroupChat) return node;
+      if (message.outgoing) {
+        if (!selfGroupName) return node;
+        return (
+          <View>
+            <View
+              style={[
+                s.senderLabelRow,
+                s.senderLabelRowOutgoing,
+                hideChatAvatar && s.senderLabelOutgoingWithoutAvatarColumn,
+              ]}
+            >
+              {selfRole ? <GroupRoleTag role={selfRole} /> : null}
+              <MemberName
+                name={selfGroupName}
+                userId={currentUserID ?? undefined}
+                style={[s.senderLabel, { color: colors.text }]}
+              />
+            </View>
+            {node}
+          </View>
+        );
       }
+      if (!message.senderID) return node;
       const role = groupManagerRoles[message.senderID];
       return (
         <View>
@@ -242,7 +276,16 @@ export function useMessageRenderer({
         </View>
       );
     },
-    [isGroupChat, groupManagerRoles, receivedDisplayName, colors.text, hideChatAvatar],
+    [
+      isGroupChat,
+      groupManagerRoles,
+      receivedDisplayName,
+      colors.text,
+      hideChatAvatar,
+      selfGroupName,
+      selfRole,
+      currentUserID,
+    ],
   );
 
   const withMessageActions = useCallback(

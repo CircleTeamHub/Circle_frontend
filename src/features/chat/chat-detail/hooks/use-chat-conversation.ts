@@ -312,6 +312,7 @@ export function useChatConversation({
     revalidateMemberViewAccess,
     conversationTitle,
     avatarUrl,
+    myGroupAlias: conversation?.myAlias,
     searchedMsgID,
     entryUnreadCount: entryUnreadCount ?? 0,
     entryReadHeight: entryReadHeight ?? 0,

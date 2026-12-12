@@ -50,7 +50,7 @@ jest.mock('@/stores/authStore', () => {
   return { useAuthStore: Object.assign((selector: (state: unknown) => unknown) => selector(getState()), { getState }) };
 });
 jest.mock('@/chat-core/conversation-selectors', () => ({ selectConversations: (state: { conversations: unknown[] }) => state.conversations }));
-jest.mock('@/chat-core/mappers', () => ({ mapChatConversationToUI: (dto: ChatConversationDto) => ({ id: dto.id, sourceID: dto.peer?.id ?? dto.id, name: (dto.type === 'DIRECT' ? dto.peer?.nickname : undefined) ?? dto.name ?? dto.id, conversationType: dto.type === 'DIRECT' ? 'private' : 'group', unreadCount: dto.unreadCount, pinned: dto.pinned ?? false, muted: false, message: '', time: '' }) }));
+jest.mock('@/chat-core/mappers', () => ({ mapChatConversationToUI: (dto: ChatConversationDto) => ({ id: dto.id, sourceID: dto.peer?.id ?? dto.id, name: (dto.type === 'DIRECT' ? dto.peer?.nickname : undefined) ?? dto.name ?? dto.id, conversationType: dto.type === 'DIRECT' ? 'private' : 'group', unreadCount: dto.unreadCount, pinned: dto.pinned ?? false, muted: false, message: '', time: '' }), getConversationListPreview: () => '', getGroupRemarkWithOriginalName: () => undefined }));
 jest.mock('@/chat-core/composer-drafts', () => ({ useComposerDraftStore: { getState: () => ({ draftsByUser: {} }), subscribe: () => () => {} } }));
 jest.mock('@/features/messages/utils/failed-preview', () => ({ selectFailedConversationKey: () => '' }));
 jest.mock('@/hooks/use-focus-reload-gate', () => ({ useFocusReloadGate: () => mockRemarkReloadGate }));
@@ -58,7 +58,7 @@ jest.mock('@/services/api/friends', () => ({ fetchFriends: jest.fn(), friendsMut
 jest.mock('@/hooks/use-screen-live', () => ({ useScreenLive: () => mockScreenLive }));
 jest.mock('@/hooks/use-desktop-split-layout', () => ({ useDesktopSplitLayout: () => mockSplitLayout }));
 jest.mock('@/features/messages/store/use-message-groups-store', () => ({ useMessageGroupsStore: (selector: (state: unknown) => unknown) => selector({ groups: mockMessageGroups, filterOrder: [] }) }));
-jest.mock('@/features/profile/store/use-app-settings-store', () => ({ useAppSettingsStore: (selector: (state: unknown) => unknown) => selector({ pinnedFoldCount: mockPinnedFoldCount }) }));
+jest.mock('@/features/profile/store/use-app-settings-store', () => ({ useAppSettingsStore: (selector: (state: unknown) => unknown) => selector({ pinnedFoldCount: mockPinnedFoldCount, settings: { showOriginalGroupName: false } }) }));
 jest.mock('@/stores/splitPaneStore', () => ({ useSplitPaneStore: (selector: (state: unknown) => unknown) => selector({ listPaneWidth: 320 }) }));
 let mockCircleUnread = 2;
 jest.mock('@/stores/tabBadgeStore', () => ({ useTabBadgeStore: (selector: (state: unknown) => unknown) => selector({ setMessagesUnread: mockSetUnread, circleUnread: mockCircleUnread, signupUnread: 1 }) }));

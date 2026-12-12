@@ -98,3 +98,47 @@ test('a failed load can be retried', async () => {
   await act(async () => { await Promise.resolve(); });
   expect(screen.getByText('笔记1:WORKING')).toBeTruthy();
 });
+
+// 11.16 测试清单第 32 条:群笔记要能搜、按城市分组。
+const placed = (id: string, city: string | null, locationLabel: string | null = null) =>
+  ({ ...note(id), city, locationLabel }) as NoteSummary;
+
+test('notes are grouped under their city, busiest city first, notes without a city last', async () => {
+  jest.mocked(fetchGroupBoundNotes).mockResolvedValue([
+    placed('1', '杭州'),
+    placed('2', null),
+    placed('3', '上海'),
+    placed('4', '上海'),
+  ]);
+  await renderView();
+  const order = screen
+    .getAllByText(/^(上海|杭州|chat\.groupManagement\.noCity|笔记\d:WORKING)$/)
+    .map((node) => node.props.children);
+  expect(order).toEqual(['上海', '笔记3:WORKING', '笔记4:WORKING', '杭州', '笔记1:WORKING', 'chat.groupManagement.noCity', '笔记2:WORKING']);
+});
+
+test('no city titles are drawn when no note has a city', async () => {
+  jest.mocked(fetchGroupBoundNotes).mockResolvedValue([placed('1', null), placed('2', null)]);
+  await renderView();
+  expect(screen.queryByText('chat.groupManagement.noCity')).toBeNull();
+  expect(screen.getByText('笔记2:WORKING')).toBeTruthy();
+});
+
+test('searching by address keeps only the matching notes and says so when nothing matches', async () => {
+  jest.mocked(fetchGroupBoundNotes).mockResolvedValue([
+    placed('1', '上海', '静安店 上海市静安区南京西路 1 号'),
+    placed('2', '上海', '徐汇店 漕溪北路 8 号'),
+  ]);
+  await renderView();
+  fireEvent.changeText(screen.getByTestId('note-search'), '南京西路');
+  expect(screen.getByText('笔记1:WORKING')).toBeTruthy();
+  expect(screen.queryByText('笔记2:WORKING')).toBeNull();
+  fireEvent.changeText(screen.getByTestId('note-search'), '北京');
+  expect(screen.getByText('notes.searchNoResults')).toBeTruthy();
+});
+
+test('the search field is hidden while the group has no notes', async () => {
+  jest.mocked(fetchGroupBoundNotes).mockResolvedValue([]);
+  await renderView();
+  expect(screen.queryByTestId('note-search')).toBeNull();
+});

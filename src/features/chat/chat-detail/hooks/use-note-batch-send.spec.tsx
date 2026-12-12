@@ -125,15 +125,16 @@ describe('handleSendNoteSection', () => {
   };
 
   test.each([
-    ['media', ['media']],
-    ['showcase', ['showcase']],
-  ] as const)('the %s chip copies only that section straight away, without waiting for the note to load', async (section, expected) => {
+    // 「视频」按钮(media 分区)只拷视频,同区的图片不发。
+    ['media', ['media'], ['VIDEO']],
+    ['showcase', ['showcase'], undefined],
+  ] as const)('the %s chip copies only that section straight away, without waiting for the note to load', async (section, expected, mediaTypes) => {
     // 卡片上有视频:详情(截封面用)和拷贝同时拉;详情迟迟不回,拷贝也照样已经发出。
     jest.mocked(fetchNoteDetail).mockImplementationOnce(() => new Promise(() => {}));
     jest.mocked(importNoteChatMedia).mockResolvedValueOnce({ items: [] } as never);
     const hook = create('conversation-a');
     await act(async () => { await hook.result.current.handleSendNoteSection(card, section); });
-    expect(importNoteChatMedia).toHaveBeenCalledWith('note-a', expected);
+    expect(importNoteChatMedia).toHaveBeenCalledWith('note-a', expected, mediaTypes);
     expect(sendCardMessage).not.toHaveBeenCalled();
     // 进度显示在卡片标签上,不弹「正在发送…」。
     expect(showTopNotice).not.toHaveBeenCalled();
@@ -146,7 +147,7 @@ describe('handleSendNoteSection', () => {
       await hook.result.current.handleSendNoteSection({ ...card, videoCount: 0 }, 'showcase');
     });
     expect(fetchNoteDetail).not.toHaveBeenCalled();
-    expect(importNoteChatMedia).toHaveBeenCalledWith('note-a', ['showcase']);
+    expect(importNoteChatMedia).toHaveBeenCalledWith('note-a', ['showcase'], undefined);
   });
 
   test('the chip shows as sending from the tap until the section has gone out', async () => {

@@ -37,10 +37,20 @@ jest.mock('@/components/ui/bottom-sheet-modal', () => {
 jest.mock('@/features/notes/components/NoteCard', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    NoteCard: ({ note, onMorePress }: { note: { id: string; title: string }; onMorePress: (note: unknown) => void }) => (
-      <Pressable accessibilityRole="button" accessibilityLabel={`more:${note.id}`} onPress={() => onMorePress(note)}>
-        <Text>{note.title}</Text>
-      </Pressable>
+    NoteCard: ({ note, onPress, onMorePress, selected }: {
+      note: { id: string; title: string };
+      onPress: (note: unknown) => void;
+      onMorePress: (note: unknown) => void;
+      selected?: boolean;
+    }) => (
+      <>
+        <Pressable accessibilityLabel={`card:${note.id}`} onPress={() => onPress(note)}>
+          {selected ? <Text>{`selected:${note.id}`}</Text> : null}
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`more:${note.id}`} onPress={() => onMorePress(note)}>
+          <Text>{note.title}</Text>
+        </Pressable>
+      </>
     ),
   };
 });
@@ -144,4 +154,99 @@ test('an initial unlisted load failure is observable', async () => {
   jest.mocked(fetchNotes).mockReset().mockRejectedValueOnce(error);
   render(<UnlistedNotesScreen />);
   await waitFor(() => expect(reportHandledFailure).toHaveBeenCalledWith('unlistedNotes', 'load', error));
+});
+
+// 11.16 测试清单第 37 条:已下架页能搜要上架的笔记,多选后批量上架。
+const unlisted = (id: string, title: string, locationLabel: string | null = null) =>
+  ({ id, title, locationLabel, groups: [], status: 'UNLISTED' });
+
+test('the search keeps only the notes that match the title or address', async () => {
+  jest.mocked(fetchNotes).mockReset().mockResolvedValueOnce([
+    unlisted('a', '羽毛球场', '静安店 南京西路 1 号'),
+    unlisted('b', '游泳馆', '徐汇店 漕溪北路 8 号'),
+  ] as never);
+  render(<UnlistedNotesScreen />);
+  await screen.findByText('羽毛球场');
+  fireEvent.changeText(screen.getByTestId('note-search'), '南京西路');
+  expect(screen.getByText('羽毛球场')).toBeTruthy();
+  expect(screen.queryByText('游泳馆')).toBeNull();
+  fireEvent.changeText(screen.getByTestId('note-search'), '北京');
+  expect(screen.getByText('notes.searchNoResults')).toBeTruthy();
+});
+
+test('selected notes are relisted together and leave the list', async () => {
+  jest.mocked(fetchNotes).mockReset()
+    .mockResolvedValueOnce([unlisted('a', '笔记A'), unlisted('b', '笔记B'), unlisted('c', '笔记C')] as never)
+    .mockResolvedValue([unlisted('c', '笔记C')] as never);
+  jest.mocked(relistNote).mockResolvedValue(undefined);
+  render(<UnlistedNotesScreen />);
+  await screen.findByText('笔记A');
+  fireEvent.press(screen.getByTestId('unlisted-batch-relist'));
+  fireEvent.press(screen.getByLabelText('card:a'));
+  fireEvent.press(screen.getByLabelText('card:b'));
+  expect(mockRouter.push).not.toHaveBeenCalled();
+  expect(screen.getByText('selected:a')).toBeTruthy();
+  await act(async () => { fireEvent.press(screen.getByTestId('unlisted-relist-selected')); });
+  expect(jest.mocked(relistNote).mock.calls.map(([id]) => id).sort()).toEqual(['a', 'b']);
+  await waitFor(() => expect(screen.queryByText('笔记A')).toBeNull());
+  expect(screen.queryByText('笔记B')).toBeNull();
+  expect(screen.getByText('笔记C')).toBeTruthy();
+  expect(screen.queryByTestId('unlisted-relist-selected')).toBeNull();
+});
+
+test('batch relisting skips a note whose individual relist is still pending', async () => {
+  let finishIndividual!: () => void;
+  jest.mocked(fetchNotes).mockReset()
+    .mockResolvedValueOnce([unlisted('a', '笔记A'), unlisted('b', '笔记B')] as never)
+    .mockResolvedValueOnce([unlisted('a', '笔记A')] as never)
+    .mockResolvedValue([]);
+  jest.mocked(relistNote)
+    .mockImplementationOnce(() => new Promise((resolve) => { finishIndividual = resolve; }))
+    .mockResolvedValue(undefined);
+  render(<UnlistedNotesScreen />);
+  fireEvent.press(await screen.findByLabelText('more:a'));
+  fireEvent.press(screen.getByLabelText('notes.actions.relist'));
+  fireEvent.press(screen.getByTestId('unlisted-batch-relist'));
+  fireEvent.press(screen.getByText('notes.selection.selectAll'));
+  await act(async () => { fireEvent.press(screen.getByTestId('unlisted-relist-selected')); });
+  await act(async () => { finishIndividual(); });
+
+  expect(jest.mocked(relistNote).mock.calls).toEqual([['a'], ['b']]);
+});
+
+test('select all only takes the notes the search shows', async () => {
+  jest.mocked(fetchNotes).mockReset()
+    .mockResolvedValueOnce([unlisted('a', '羽毛球场'), unlisted('b', '游泳馆')] as never)
+    .mockResolvedValue([unlisted('b', '游泳馆')] as never);
+  jest.mocked(relistNote).mockResolvedValue(undefined);
+  render(<UnlistedNotesScreen />);
+  await screen.findByText('羽毛球场');
+  fireEvent.press(screen.getByTestId('unlisted-batch-relist'));
+  fireEvent.changeText(screen.getByTestId('note-search'), '羽毛球');
+  fireEvent.press(screen.getByText('notes.selection.selectAll'));
+  await act(async () => { fireEvent.press(screen.getByTestId('unlisted-relist-selected')); });
+  expect(relistNote).toHaveBeenCalledTimes(1);
+  expect(relistNote).toHaveBeenCalledWith('a');
+});
+
+test('notes that fail to relist stay in the list, still selected, and the user is told', async () => {
+  jest.mocked(fetchNotes).mockReset()
+    .mockResolvedValueOnce([unlisted('a', '笔记A'), unlisted('b', '笔记B')] as never)
+    .mockResolvedValue([unlisted('b', '笔记B')] as never);
+  jest.mocked(relistNote).mockImplementation(async (id: string) => {
+    if (id === 'b') throw new Error('offline');
+  });
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  try {
+    render(<UnlistedNotesScreen />);
+    await screen.findByText('笔记A');
+    fireEvent.press(screen.getByTestId('unlisted-batch-relist'));
+    fireEvent.press(screen.getByText('notes.selection.selectAll'));
+    await act(async () => { fireEvent.press(screen.getByTestId('unlisted-relist-selected')); });
+    expect(alert).toHaveBeenCalledWith('notes.alerts.batchFailedTitle', 'notes.alerts.batchPartialFailed');
+    await waitFor(() => expect(screen.queryByText('笔记A')).toBeNull());
+    expect(screen.getByText('笔记B')).toBeTruthy();
+    expect(screen.getByText('selected:b')).toBeTruthy();
+    expect(reportHandledFailure).toHaveBeenCalledWith('unlistedNotes', 'batchRelist', expect.any(Error));
+  } finally { alert.mockRestore(); }
 });

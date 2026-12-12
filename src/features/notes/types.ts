@@ -183,6 +183,8 @@ export interface NoteSummary {
   badCount?: number;
   /** 作者在标题里选的城市；选了城市才进该城市的大众点评月榜（全国榜不看城市）。旧接口缺省按未选。 */
   city?: string | null;
+  /** 位置名称 + 地址，只回给笔记主人，供「我的笔记」按地址搜索；旧接口缺省。 */
+  locationLabel?: string | null;
   /** 下架时间（status=UNLISTED 时有值）；60 天后服务端自动永久删除。 */
   unlistedAt?: string | null;
 }

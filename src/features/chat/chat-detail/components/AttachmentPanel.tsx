@@ -10,6 +10,7 @@ import { chatDetailStyles as s } from '@/features/chat/chat-detail/styles';
 import { Spacing, type ThemeColors } from '@/theme';
 import {
   ATTACHMENT_PAGES,
+  GROUP_ATTACHMENT_PAGES,
   type AttachmentId,
 } from '@/features/chat/chat-detail/constants';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,6 +28,7 @@ export interface AttachmentPanelProps {
   windowWidth: number;
   d: ChatDetailThemedStyles;
   callStarting: boolean;
+  isGroupChat: boolean;
   attachmentOpen: boolean;
   attachmentPage: number;
   setAttachmentPage: Dispatch<SetStateAction<number>>;
@@ -46,6 +48,7 @@ export function AttachmentPanel({
   windowWidth,
   d,
   callStarting,
+  isGroupChat,
   attachmentOpen,
   attachmentPage,
   setAttachmentPage,
@@ -54,6 +57,7 @@ export function AttachmentPanel({
   attachmentPanResponder,
   handleAttachmentAction,
 }: AttachmentPanelProps) {
+  const pages = isGroupChat ? GROUP_ATTACHMENT_PAGES : ATTACHMENT_PAGES;
   return attachmentOpen ? (
     <View
       testID="chat-attachment-panel"
@@ -72,7 +76,7 @@ export function AttachmentPanel({
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        scrollEnabled={ATTACHMENT_PAGES.length > 1}
+        scrollEnabled={pages.length > 1}
         onLayout={(e) => setAttachmentPagerWidth(e.nativeEvent.layout.width)}
         onMomentumScrollEnd={(e) => {
           const w = attachmentPagerWidth || windowWidth - Spacing.md * 2;
@@ -81,7 +85,7 @@ export function AttachmentPanel({
           }
         }}
       >
-        {ATTACHMENT_PAGES.map((page, pageIndex) => (
+        {pages.map((page, pageIndex) => (
           <View
             key={pageIndex}
             style={[
@@ -113,9 +117,9 @@ export function AttachmentPanel({
           </View>
         ))}
       </ScrollView>
-      {ATTACHMENT_PAGES.length > 1 ? (
+      {pages.length > 1 ? (
         <View style={s.attachmentDots}>
-          {ATTACHMENT_PAGES.map((_, i) => (
+          {pages.map((_, i) => (
             <View
               key={i}
               style={[

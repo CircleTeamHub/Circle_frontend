@@ -47,7 +47,10 @@ jest.mock('@/features/chat/components/FailedMessageRetry', () => ({
 jest.mock('@/features/groups/GroupInvitationBubble', () => ({ GroupInvitationBubble: () => null }));
 jest.mock('@/features/groups/routes', () => ({}));
 jest.mock('@/features/user/utils/routes', () => ({ getNoteDetailHref: jest.fn(() => '/note') }));
-jest.mock('@/components/ui/member-name', () => ({ MemberName: () => null }));
+jest.mock('@/components/ui/member-name', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { MemberName: ({ name }: { name: string }) => <Text>{name}</Text> };
+});
 jest.mock('@/features/chat/chat-detail/styles', () => ({ chatDetailStyles: {} }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useSegments: () => ['(tabs)', 'messages', 'chat-detail'] }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -254,6 +257,29 @@ describe('group sender role tag', () => {
     render(<GroupMessages messages={[received('m-1', 'u-owner'), received('m-2', 'u-admin'), received('m-3', 'u-member')]} />);
     expect(screen.getAllByText('chat.groupOwner')).toHaveLength(1);
     expect(screen.getAllByText('chat.groupAdmin')).toHaveLength(1);
+  });
+
+  // 回归:关了「显示群成员」的群里成员表是空的，自己消息上方曾显示成账号昵称。
+  it.each([
+    ['the conversation alias over an empty member list', '玫瑰刺', {}, '玫瑰刺'],
+    ['the account name when the alias was cleared', null, { 'u-me': '旧群昵称' }, 'Account'],
+    ['the member list for an old backend without myAlias', undefined, { 'u-me': '成员表昵称' }, '成员表昵称'],
+  ] as const)('labels my own group message with %s', (_label, myGroupAlias, groupMemberNames, expected) => {
+    function Mine() {
+      const item: ChatMessage = { ...photo('mine'), outgoing: true };
+      const { renderItem } = useMessageRenderer({
+        ...params,
+        messages: [item],
+        isGroupChat: true,
+        currentUserID: 'u-me',
+        selfName: 'Account',
+        myGroupAlias,
+        groupMemberNames,
+      });
+      return renderItem({ item });
+    }
+    render(<Mine />);
+    expect(screen.getByText(expected)).toBeTruthy();
   });
 
   it('tags nothing outside group chats', () => {

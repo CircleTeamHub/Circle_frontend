@@ -404,6 +404,7 @@
       "expandedComposerTitle": "メッセージを編集",
       "disappearingMessageNotice": "あなたが送信する新しいメッセージは相手の既読から{{duration}}後に消えます。",
       "personalDisappearingMessageNotice": "あなたが送信する新しいメッセージは相手の既読から{{duration}}後に消えます。",
+      "groupDisappearingMessageNotice": "このグループであなたが送信する新しいメッセージは送信から{{duration}}後に消えます。",
       "attachmentPanelLabel": "添付パネルを開く",
       "voiceInputLabel": "音声入力",
       "emojiPanelLabel": "絵文字パネルを開く",
@@ -773,7 +774,8 @@
       },
       "noteOffShelf": "掲載停止",
       "groupNotes": "グループのノート",
-      "boundNotesHint": "グループのオーナーがこのグループに関連付けたノートです。状態はオーナーの設定に合わせて更新されます。"
+      "boundNotesHint": "グループのオーナーがこのグループに関連付けたノートです。状態はオーナーの設定に合わせて更新されます。",
+      "noCity": "都市未設定"
     },
     "groupEvent": {
       "system": "システム",
@@ -1179,6 +1181,7 @@
     "newGroupNameRequired": "グループ名を入力してください",
     "newGroupCreateFailed": "グループの作成に失敗しました：{{error}}",
     "newGroupDefaultName": "グループチャット",
+    "previewWithSender": "{{name}}：{{preview}}",
     "inviteGroupMembersTitle": "友だちを招待",
     "inviteGroupMembersSubtitle": "{{groupName}}に友だちを招待",
     "inviteGroupMembersRule": "メンバーが30人以下のグループには友だちがすぐ参加し、30人を超えると相手の承認が必要です",
@@ -1422,7 +1425,11 @@
       },
       "unsupportedAudio": "この音声形式には対応していません。M4A、MP3、AAC、WAV、OGG、WebM を選択してください。",
       "cityLabel": "都市",
-      "cityClear": "都市を外す"
+      "cityClear": "都市を外す",
+      "mediaSort": {
+        "title": "並べ替え",
+        "hint": "左のハンドルを押したまま上下にドラッグ"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "もう一度お試しください",
@@ -1438,7 +1445,7 @@
       },
       "videoRejectedTitle": "動画をアップロードできません",
       "videosRejectedMessage": "要件を満たさない動画を {{count}} 件スキップしました。",
-      "videoTooLargeMessage": "200MB以内の動画を選んでください",
+      "videoTooLargeMessage": "100MB以内の動画を選んでください",
       "videoTooLongMessage": "10分以内の動画を選んでください",
       "mediaTypeLimitTitle": "上限に達しました",
       "mediaTypeLimitFull": "{{limit}}。これ以上追加できません。",
@@ -1505,7 +1512,7 @@
     "interruptedSaved": "保存しきれなかった編集 {{count}} 件をノートとして保存しました",
     "resumeInterrupted": "未保存のノートの編集を続ける",
     "unlistedTitle": "非公開のノート",
-    "unlistedAutoDeleteHint": "掲載停止のノートは60日後に自動で削除されます。削除される前は、ノートのメニューから再掲載できます。他の人には「掲載停止」と表示されます。",
+    "unlistedAutoDeleteHint": "掲載停止のノートは60日後に自動で削除されます。それまではここから再掲載できます。他の人には「掲載停止」と表示されます。",
     "format": {
       "fullDate": "{{year}}年{{month}}月{{day}}日 · {{weekday}}",
       "groupOverflow": "{{first}}、{{second}} +{{extra}}",
@@ -1523,6 +1530,7 @@
       }
     },
     "stats": "{{groupCount}} グループ · {{noteCount}} 件のノート",
+    "statsWithUnlisted": "{{groupCount}} グループ · {{noteCount}} 件のノート（うち非公開 {{unlistedCount}} 件）",
     "noteCount": "ノート {{count}} 件",
     "tabs": {
       "all": "すべて",
@@ -1685,23 +1693,27 @@
       "dragHandle": "ドラッグして並べ替え",
       "moveToFront": "「{{title}}」を先頭へ移動",
       "done": "完了"
-    }
+    },
+    "searchByPlacePlaceholder": "タイトル・都市・住所・本文で検索",
+    "searchNoResults": "該当するノートがありません",
+    "unlistedBatchRelist": "まとめて再掲載",
+    "unlistedRelistSelected": "再掲載（{{count}}）"
   },
   "tempChats": {
     "title": "座席",
-    "create": "一時チャットを作成",
+    "create": "座席チャットを作成",
     "refresh": "座席一覧を更新",
-    "loading": "一時チャットを読み込み中",
-    "createFailed": "一時チャットの作成に失敗しました",
-    "loadFailed": "一時チャットの読み込みに失敗しました",
-    "openFailed": "一時チャットに入れませんでした。再試行してください",
-    "expiredNow": "この一時チャットは期限切れです。",
-    "empty": "一時チャットはありません",
+    "loading": "座席チャットを読み込み中",
+    "createFailed": "座席チャットの作成に失敗しました",
+    "loadFailed": "座席チャットの読み込みに失敗しました",
+    "openFailed": "座席チャットに入れませんでした。再試行してください",
+    "expiredNow": "この座席チャットは期限切れです。",
+    "empty": "座席チャットはありません",
     "guests": "ゲスト {{count}}/{{max}}",
     "expiresAt": "{{time}} に期限切れ",
-    "createTitle": "新しい一時チャット",
+    "createTitle": "新しい座席チャット",
     "titleLabel": "タイトル",
-    "titlePlaceholder": "一時チャット",
+    "titlePlaceholder": "座席チャット",
     "durationLabel": "有効期間",
     "membersLabel": "人数の上限",
     "membersUnit": "{{count}} 人",
@@ -1719,14 +1731,14 @@
     "copyFailed": "リンクをコピーできませんでした。もう一度お試しください",
     "inviteLink": "招待リンク",
     "copyLink": "リンクをコピー",
-    "endConfirmTitle": "この一時チャットを終了しますか？",
+    "endConfirmTitle": "この座席チャットを終了しますか？",
     "endConfirmMessage": "終了するとゲストは退出され、再参加できなくなります。",
     "endConfirm": "終了",
     "endFailed": "終了に失敗しました。再試行してください",
     "actionDelete": "削除",
-    "deleteConfirmTitle": "この一時チャットを削除しますか？",
+    "deleteConfirmTitle": "この座席チャットを削除しますか？",
     "deleteConfirmMessage": "リストから削除され、対応する会話も削除されます。",
-    "deleteActiveConfirmMessage": "この一時チャットは進行中です。削除するとチャットを終了してすべてのゲストを退出させ、招待リンクも無効になります。",
+    "deleteActiveConfirmMessage": "この座席チャットは進行中です。削除するとチャットを終了してすべてのゲストを退出させ、招待リンクも無効になります。",
     "deleteConfirm": "削除",
     "deleteFailed": "削除に失敗しました。再試行してください",
     "status": {
@@ -2285,6 +2297,7 @@
       "CIRCLE_INVITATION_REJECTED": "「{{circle}}」の招待枠の1つが却下されました",
       "CIRCLE_ADMIN_OVERRIDE_APPROVED": "管理者が「{{circle}}」でのあなたの申請を承認しました",
       "CIRCLE_POST_SIGNUP_CREATED": "あなたのサークル投稿に応募しました",
+      "withPostCircle": "「{{circle}}」{{summary}}",
       "CIRCLE_POST_AUTO_ENDED": "一緒に楽しく活動できた仲間にいいねを送りましょう",
       "CIRCLE_POST_COLLABORATION_RECOGNIZED": "あなたと一緒に活動できて楽しかったと、いいねを送りました",
       "CIRCLE_INVITATION_RECEIVED": "「{{circle}}」に招待しました",
@@ -2360,12 +2373,15 @@
     "noResults": "結果がありません",
     "messageMatchCount": "関連するメッセージ {{count}} 件",
     "placeholder": "検索...",
-    "placeholderHint": "キーワードを入力してチャットや友だちを検索",
+    "placeholderHint": "キーワードを入力して連絡先・グループ・チャット履歴・ノートを検索",
     "sections": {
       "chats": "チャット",
-      "friends": "友だち"
+      "contacts": "連絡先",
+      "groups": "グループチャット",
+      "notes": "ノート"
     },
-    "title": "検索"
+    "title": "検索",
+    "globalPlaceholder": "連絡先・グループ・チャット履歴・ノートを検索"
   },
   "contacts": {
     "title": "連絡先",
@@ -3981,11 +3997,11 @@
     "INVITATION_VIEW_FORBIDDEN": "この招待を表示する権限がありません",
     "INVITATION_INVALID_CURSOR": "この招待ページは期限切れです。更新してもう一度お試しください。",
     "TEMP_CHAT_LINK_INVALID": "リンクが無効です",
-    "TEMP_CHAT_ENDED": "一時チャットは終了しました",
+    "TEMP_CHAT_ENDED": "座席チャットは終了しました",
     "TEMP_CHAT_FULL": "参加人数が上限に達しています",
     "TEMP_CHAT_CREATOR_ONLY": "作成者のみが終了できます",
     "TEMP_CHAT_UPLOAD_QUOTA_EXCEEDED": "アップロード容量の上限に達しました。しばらくしてからお試しください",
-    "TEMP_CHAT_DAILY_CREATE_LIMIT": "一時チャットは1日5件まで作成できます。明日もう一度お試しください",
+    "TEMP_CHAT_DAILY_CREATE_LIMIT": "座席チャットは1日5件まで作成できます。明日もう一度お試しください",
     "PLAZA_MEMBERSHIP_REQUIRED": "会員にアップグレードしてサークル投稿を見る",
     "PLAZA_NOT_ACTIVE_MEMBER": "サークルのアクティブメンバーのみが投稿できます",
     "PLAZA_ADMIN_ONLY_POST": "このサークルでは管理者のみが投稿できます",
@@ -4158,7 +4174,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "秘密の質問の答えが正しくありません",
     "CHAT_CLEAR_REQUEST_HANDLED": "この申請はすでに処理されています",
     "CHAT_PIN_LIMIT_REACHED": "固定できるメッセージは5件までです。先に1件解除してください",
-    "NOTE_MEDIA_TYPE_LIMIT": "1つのノートには写真9枚、動画5本、認証動画5本まで追加できます"
+    "NOTE_MEDIA_TYPE_LIMIT": "1つのノートには写真20枚、動画5本、認証動画5本まで追加できます"
   },
   "qr": {
     "loginDeprecatedTitle": "QRログインは利用できません",

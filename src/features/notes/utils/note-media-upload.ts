@@ -1,7 +1,7 @@
 import type { NoteMediaType } from '@/features/notes/types';
 
 /** Keep picker and upload work bounded so a large selection cannot saturate the device. */
-export const MAX_NOTE_MEDIA_SELECTION = 10;
+export const MAX_NOTE_MEDIA_SELECTION = 20;
 export const NOTE_MEDIA_UPLOAD_CONCURRENCY = 3;
 
 export type NoteMediaBatchResult<TResult> = {

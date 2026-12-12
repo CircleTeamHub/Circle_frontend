@@ -75,7 +75,7 @@ beforeEach(() => {
   mockRequestPermission.mockResolvedValue({ granted: true });
   mockLaunchPicker.mockResolvedValue({
     canceled: false,
-    assets: Array.from({ length: 12 }, (_, index) => ({
+    assets: Array.from({ length: 24 }, (_, index) => ({
       uri: `file:///picked-${index}.jpg`,
       width: 100,
       height: 80,
@@ -108,9 +108,9 @@ test('caps standalone editor web-overflow uploads in picker order and reports om
 
   fireEvent.press(screen.getByTestId('request-image'));
 
-  await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(10));
+  await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(20));
   expect(mockRequestPresign.mock.calls.map(([request]) => request.filename)).toEqual(
-    Array.from({ length: 10 }, (_, index) => `picked-${index}.jpg`),
+    Array.from({ length: 20 }, (_, index) => `picked-${index}.jpg`),
   );
   expect(alert).toHaveBeenCalledWith(
     'notes.editor.selectionLimitExceededTitle',
@@ -131,18 +131,18 @@ test('releases standalone overflow blobs at once and inserted previews at unmoun
     canceled: false,
     assets: [
       { uri: 'blob:standalone-active', width: 100, height: 80 },
-      ...Array.from({ length: 10 }, (_, index) => ({ uri: `blob:standalone-overflow-${index}` })),
+      ...Array.from({ length: 20 }, (_, index) => ({ uri: `blob:standalone-overflow-${index}` })),
     ],
   });
   try {
     const rendered = render(<NoteBlockEditor initialContent={null} onContentChange={jest.fn()} />);
     fireEvent.press(screen.getByTestId('request-image'));
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledTimes(1));
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:standalone-overflow-9');
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:standalone-overflow-19');
 
     resolveUpload();
     await upload;
-    await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(10));
+    await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(20));
     // 私有目录没有可直读的远端地址，插进文档的块用的就是这些本地地址：
     // 上传一落地就 revoke 等于把刚插进去的图变成裂图。
     expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:standalone-active');

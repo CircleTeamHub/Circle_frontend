@@ -9,7 +9,11 @@ import {
   loadChatConversations,
   updateChatConversationPreferences,
 } from "@/chat-core/api";
-import { mapChatConversationToUI } from "@/chat-core/mappers";
+import {
+  getConversationListPreview,
+  getGroupRemarkWithOriginalName,
+  mapChatConversationToUI,
+} from "@/chat-core/mappers";
 import { markConversationRead } from "@/chat-core/socket-manager";
 import { selectTotalUnread, useChatStore } from "@/chat-core/store";
 import { selectConversations } from "@/chat-core/conversation-selectors";
@@ -1018,21 +1022,35 @@ export default function MessagesScreen() {
   // 筛选标签列表 = 固定标签 + 用户自定义群组（动态追加）
   // 会话和有效备注都未变化时，沿用同一列表项引用。
   // 配合 memo 化的 ConversationRow，新消息到达时只有变化的那几行重渲染，而非整列表。
+  const showOriginalGroupName = useAppSettingsStore(
+    (state) => state.settings.showOriginalGroupName,
+  );
   const convMapCacheRef = useRef<
-    WeakMap<object, { mapped: ReturnType<typeof mapChatConversationToUI>; name: string | undefined }>
+    WeakMap<
+      object,
+      { mapped: ReturnType<typeof mapChatConversationToUI>; name: string | undefined; selfId: string | null }
+    >
   >(new WeakMap());
   const liveMappedConversations = useMemo(() => {
     const cache = convMapCacheRef.current;
     return rawConversations.reduce<ReturnType<typeof mapChatConversationToUI>[]>(
       (items, raw) => {
         const remark = raw.type === 'DIRECT' && raw.peer ? friendRemarks[raw.peer.id] : undefined;
-        const name = remark ? remark.remark ?? remark.fallbackName : undefined;
+        const name = remark
+          ? remark.remark ?? remark.fallbackName
+          : showOriginalGroupName
+            ? getGroupRemarkWithOriginalName(raw)
+            : undefined;
         const cached = cache.get(raw);
         let mapped = cached?.mapped;
-        if (!mapped || cached?.name !== name) {
-          mapped = mapChatConversationToUI(raw);
-          if (name !== undefined) mapped = { ...mapped, name };
-          cache.set(raw, { mapped, name });
+        if (!mapped || cached?.name !== name || cached?.selfId !== currentUserID) {
+          // 群聊末条预览带发送者名字(自己发的不带),见 getConversationListPreview。
+          mapped = {
+            ...mapChatConversationToUI(raw),
+            message: getConversationListPreview(raw, currentUserID),
+            ...(name !== undefined ? { name } : {}),
+          };
+          cache.set(raw, { mapped, name, selfId: currentUserID });
         }
         // AI 小助手是独立入口，不混入普通消息列表或消息 tab 未读口径。
         if (!mapped.isAssistant) items.push(mapped);
@@ -1040,7 +1058,7 @@ export default function MessagesScreen() {
       },
       [],
     );
-  }, [friendRemarks, rawConversations]);
+  }, [currentUserID, friendRemarks, rawConversations, showOriginalGroupName]);
   const { conversations: rawMappedConversations, snapshotKnown: cachedListKnown } =
     useConversationListSnapshot(liveMappedConversations, conversationsSnapshotLoaded);
 

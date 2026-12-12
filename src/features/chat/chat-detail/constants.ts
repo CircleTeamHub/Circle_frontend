@@ -48,13 +48,23 @@ export const MAX_SCROLL_TO_INDEX_RETRIES = 4;
 export const LATEST_MESSAGE_SCROLL_THRESHOLD = 80;
 export const VIDEO_UPLOAD_TIMEOUT_MS = 5 * 60_000;
 
-export const ATTACHMENT_PAGES: (typeof ATTACHMENT_ITEMS)[number][][] = Array.from(
-  { length: Math.ceil(ATTACHMENT_ITEMS.length / ATTACHMENT_PAGE_SIZE) },
-  (_, page) =>
-    ATTACHMENT_ITEMS.slice(
-      page * ATTACHMENT_PAGE_SIZE,
-      page * ATTACHMENT_PAGE_SIZE + ATTACHMENT_PAGE_SIZE,
-    ),
+function paginateAttachments(
+  items: readonly (typeof ATTACHMENT_ITEMS)[number][],
+): (typeof ATTACHMENT_ITEMS)[number][][] {
+  return Array.from(
+    { length: Math.ceil(items.length / ATTACHMENT_PAGE_SIZE) },
+    (_, page) =>
+      items.slice(page * ATTACHMENT_PAGE_SIZE, page * ATTACHMENT_PAGE_SIZE + ATTACHMENT_PAGE_SIZE),
+  );
+}
+
+export const ATTACHMENT_PAGES = paginateAttachments(ATTACHMENT_ITEMS);
+
+/** 群聊的「+」面板不放「语/视频通话」和「转账」:产品要求群里不出通话入口,转账只支持私聊。 */
+const GROUP_HIDDEN_ATTACHMENTS: ReadonlySet<AttachmentId> = new Set(['voice-call', 'transfer']);
+
+export const GROUP_ATTACHMENT_PAGES = paginateAttachments(
+  ATTACHMENT_ITEMS.filter((item) => !GROUP_HIDDEN_ATTACHMENTS.has(item.id)),
 );
 
 // Android 需显式开启 LayoutAnimation（iOS 默认可用）。

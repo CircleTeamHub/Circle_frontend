@@ -404,6 +404,7 @@
       "expandedComposerTitle": "메시지 편집",
       "disappearingMessageNotice": "내가 보내는 새 메시지는 상대방이 읽은 후 {{duration}}이 지나면 사라집니다.",
       "personalDisappearingMessageNotice": "내가 보내는 새 메시지는 상대방이 읽은 후 {{duration}}이 지나면 사라집니다.",
+      "groupDisappearingMessageNotice": "이 그룹에서 내가 보내는 새 메시지는 보낸 후 {{duration}}이 지나면 사라집니다.",
       "attachmentPanelLabel": "첨부 패널 열기",
       "voiceInputLabel": "음성 입력",
       "emojiPanelLabel": "이모지 패널 열기",
@@ -773,7 +774,8 @@
       },
       "noteOffShelf": "판매 중지",
       "groupNotes": "그룹 노트",
-      "boundNotesHint": "그룹 소유자가 이 그룹에 연결한 노트입니다. 상태는 소유자의 설정에 따라 업데이트됩니다."
+      "boundNotesHint": "그룹 소유자가 이 그룹에 연결한 노트입니다. 상태는 소유자의 설정에 따라 업데이트됩니다.",
+      "noCity": "도시 미입력"
     },
     "groupEvent": {
       "system": "시스템",
@@ -1179,6 +1181,7 @@
     "newGroupNameRequired": "그룹 이름을 입력해 주세요",
     "newGroupCreateFailed": "그룹 생성에 실패했습니다: {{error}}",
     "newGroupDefaultName": "그룹 채팅",
+    "previewWithSender": "{{name}}: {{preview}}",
     "inviteGroupMembersTitle": "친구 초대",
     "inviteGroupMembersSubtitle": "{{groupName}}에 친구 초대",
     "inviteGroupMembersRule": "멤버가 30명 이하인 그룹에는 친구가 바로 참여하고, 30명을 넘으면 상대방의 수락이 필요합니다",
@@ -1422,7 +1425,11 @@
       },
       "unsupportedAudio": "지원하지 않는 오디오 형식입니다. M4A, MP3, AAC, WAV, OGG 또는 WebM 파일을 선택해 주세요.",
       "cityLabel": "도시",
-      "cityClear": "도시 선택 해제"
+      "cityClear": "도시 선택 해제",
+      "mediaSort": {
+        "title": "순서 변경",
+        "hint": "왼쪽 손잡이를 길게 눌러 위아래로 끌어 주세요"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "다시 시도해 주세요",
@@ -1438,7 +1445,7 @@
       },
       "videoRejectedTitle": "동영상을 업로드할 수 없습니다",
       "videosRejectedMessage": "요건을 충족하지 않는 동영상 {{count}}개를 건너뛰었습니다.",
-      "videoTooLargeMessage": "200MB 이하의 동영상을 선택하세요",
+      "videoTooLargeMessage": "100MB 이하의 동영상을 선택하세요",
       "videoTooLongMessage": "10분 이하의 동영상을 선택하세요",
       "mediaTypeLimitTitle": "한도에 도달했어요",
       "mediaTypeLimitFull": "{{limit}}. 더 이상 추가할 수 없어요.",
@@ -1505,7 +1512,7 @@
     "interruptedSaved": "저장하지 못한 편집 {{count}}개를 노트로 저장했습니다",
     "resumeInterrupted": "저장하지 않은 노트 계속 편집",
     "unlistedTitle": "내린 노트",
-    "unlistedAutoDeleteHint": "내린 노트는 60일 후 자동으로 삭제됩니다. 삭제되기 전까지 노트 메뉴에서 다시 올릴 수 있습니다. 다른 사람에게는 「판매 중지」로 표시됩니다.",
+    "unlistedAutoDeleteHint": "내린 노트는 60일 후 자동으로 삭제되며, 그 전에는 여기서 다시 올릴 수 있습니다. 다른 사람에게는 「판매 중지」로 표시됩니다.",
     "format": {
       "fullDate": "{{year}}년 {{month}}월 {{day}}일 · {{weekday}}",
       "groupOverflow": "{{first}}, {{second}} 외 {{extra}}",
@@ -1523,6 +1530,7 @@
       }
     },
     "stats": "그룹 {{groupCount}}개 · 노트 {{noteCount}}개",
+    "statsWithUnlisted": "그룹 {{groupCount}}개 · 노트 {{noteCount}}개 (내림 {{unlistedCount}}개)",
     "noteCount": "노트 {{count}}개",
     "tabs": {
       "all": "전체",
@@ -1685,23 +1693,27 @@
       "dragHandle": "끌어서 순서 변경",
       "moveToFront": "「{{title}}」을(를) 맨 위로 이동",
       "done": "완료"
-    }
+    },
+    "searchByPlacePlaceholder": "제목, 도시, 주소 또는 내용 검색",
+    "searchNoResults": "일치하는 노트가 없습니다",
+    "unlistedBatchRelist": "일괄 다시 올리기",
+    "unlistedRelistSelected": "다시 올리기 ({{count}})"
   },
   "tempChats": {
     "title": "좌석",
-    "create": "임시 채팅 만들기",
+    "create": "좌석 채팅 만들기",
     "refresh": "좌석 목록 새로고침",
-    "loading": "임시 채팅 불러오는 중",
-    "createFailed": "임시 채팅을 만들지 못했습니다",
-    "loadFailed": "임시 채팅을 불러오지 못했습니다",
-    "openFailed": "임시 채팅에 들어가지 못했습니다. 다시 시도해 주세요",
-    "expiredNow": "이 임시 채팅은 만료되었습니다.",
-    "empty": "임시 채팅이 없습니다",
+    "loading": "좌석 채팅 불러오는 중",
+    "createFailed": "좌석 채팅을 만들지 못했습니다",
+    "loadFailed": "좌석 채팅을 불러오지 못했습니다",
+    "openFailed": "좌석 채팅에 들어가지 못했습니다. 다시 시도해 주세요",
+    "expiredNow": "이 좌석 채팅은 만료되었습니다.",
+    "empty": "좌석 채팅이 없습니다",
     "guests": "게스트 {{count}}/{{max}}",
     "expiresAt": "{{time}} 만료",
-    "createTitle": "새 임시 채팅",
+    "createTitle": "새 좌석 채팅",
     "titleLabel": "제목",
-    "titlePlaceholder": "임시 채팅",
+    "titlePlaceholder": "좌석 채팅",
     "durationLabel": "유효 기간",
     "membersLabel": "인원 제한",
     "membersUnit": "{{count}}명",
@@ -1719,14 +1731,14 @@
     "copyFailed": "링크를 복사하지 못했습니다. 다시 시도해 주세요",
     "inviteLink": "초대 링크",
     "copyLink": "링크 복사",
-    "endConfirmTitle": "이 임시 채팅을 종료할까요?",
+    "endConfirmTitle": "이 좌석 채팅을 종료할까요?",
     "endConfirmMessage": "종료하면 게스트는 내보내지며 다시 참여할 수 없습니다.",
     "endConfirm": "종료",
     "endFailed": "종료에 실패했습니다. 다시 시도해 주세요",
     "actionDelete": "삭제",
-    "deleteConfirmTitle": "이 임시 채팅을 삭제할까요?",
+    "deleteConfirmTitle": "이 좌석 채팅을 삭제할까요?",
     "deleteConfirmMessage": "목록에서 삭제되며 해당 대화도 함께 삭제됩니다.",
-    "deleteActiveConfirmMessage": "이 임시 채팅은 아직 진행 중입니다. 삭제하면 먼저 채팅을 종료하고 모든 게스트를 내보내며 초대 링크도 사용할 수 없게 됩니다.",
+    "deleteActiveConfirmMessage": "이 좌석 채팅은 아직 진행 중입니다. 삭제하면 먼저 채팅을 종료하고 모든 게스트를 내보내며 초대 링크도 사용할 수 없게 됩니다.",
     "deleteConfirm": "삭제",
     "deleteFailed": "삭제에 실패했습니다. 다시 시도해 주세요",
     "status": {
@@ -2285,6 +2297,7 @@
       "CIRCLE_INVITATION_REJECTED": "「{{circle}}」의 초대 자리 하나가 거절됐어요",
       "CIRCLE_ADMIN_OVERRIDE_APPROVED": "관리자가 「{{circle}}」에서 회원님의 신청을 승인했어요",
       "CIRCLE_POST_SIGNUP_CREATED": "회원님의 서클 게시물에 신청했어요",
+      "withPostCircle": "[{{circle}}] {{summary}}",
       "CIRCLE_POST_AUTO_ENDED": "함께해서 즐거웠던 친구에게 좋아요를 눌러 주세요",
       "CIRCLE_POST_COLLABORATION_RECOGNIZED": "회원님과 함께해서 즐거웠다며 좋아요를 눌렀어요",
       "CIRCLE_INVITATION_RECEIVED": "「{{circle}}」에 초대했어요",
@@ -2360,12 +2373,15 @@
     "noResults": "결과 없음",
     "messageMatchCount": "관련 메시지 {{count}}건",
     "placeholder": "검색...",
-    "placeholderHint": "키워드를 입력해 채팅과 친구를 검색하세요",
+    "placeholderHint": "키워드를 입력해 연락처, 그룹, 채팅 기록, 노트를 검색하세요",
     "sections": {
       "chats": "채팅",
-      "friends": "친구"
+      "contacts": "연락처",
+      "groups": "그룹 채팅",
+      "notes": "노트"
     },
-    "title": "검색"
+    "title": "검색",
+    "globalPlaceholder": "연락처, 그룹, 채팅 기록, 노트 검색"
   },
   "contacts": {
     "title": "연락처",
@@ -3981,11 +3997,11 @@
     "INVITATION_VIEW_FORBIDDEN": "이 초대를 볼 권한이 없습니다",
     "INVITATION_INVALID_CURSOR": "이 초대 페이지가 만료되었습니다. 새로고침 후 다시 시도하세요.",
     "TEMP_CHAT_LINK_INVALID": "유효하지 않은 링크입니다",
-    "TEMP_CHAT_ENDED": "임시 채팅이 종료되었습니다",
+    "TEMP_CHAT_ENDED": "좌석 채팅이 종료되었습니다",
     "TEMP_CHAT_FULL": "인원이 가득 찼습니다",
     "TEMP_CHAT_CREATOR_ONLY": "생성자만 종료할 수 있습니다",
     "TEMP_CHAT_UPLOAD_QUOTA_EXCEEDED": "업로드 용량을 모두 사용했습니다. 잠시 후 다시 시도해 주세요",
-    "TEMP_CHAT_DAILY_CREATE_LIMIT": "임시 채팅은 하루에 최대 5개까지 만들 수 있습니다. 내일 다시 시도해 주세요",
+    "TEMP_CHAT_DAILY_CREATE_LIMIT": "좌석 채팅은 하루에 최대 5개까지 만들 수 있습니다. 내일 다시 시도해 주세요",
     "PLAZA_MEMBERSHIP_REQUIRED": "멤버십을 업그레이드하여 서클 게시물 보기",
     "PLAZA_NOT_ACTIVE_MEMBER": "서클의 활성 멤버만 게시할 수 있습니다",
     "PLAZA_ADMIN_ONLY_POST": "이 서클에서는 관리자만 게시할 수 있습니다",
@@ -4158,7 +4174,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "보안 질문의 답이 올바르지 않습니다",
     "CHAT_CLEAR_REQUEST_HANDLED": "이미 처리된 요청입니다",
     "CHAT_PIN_LIMIT_REACHED": "메시지는 최대 5개까지 고정할 수 있어요. 먼저 하나를 해제해 주세요",
-    "NOTE_MEDIA_TYPE_LIMIT": "노트 하나에 사진 9장, 동영상 5개, 인증 동영상 5개까지 추가할 수 있어요"
+    "NOTE_MEDIA_TYPE_LIMIT": "노트 하나에 사진 20장, 동영상 5개, 인증 동영상 5개까지 추가할 수 있어요"
   },
   "qr": {
     "loginDeprecatedTitle": "QR 로그인을 사용할 수 없습니다",

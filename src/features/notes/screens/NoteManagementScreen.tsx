@@ -1,5 +1,5 @@
 import { getGroupEntryHref } from '@/features/groups/routes';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -62,6 +62,9 @@ import { useFocusReloadGate } from '@/hooks/use-focus-reload-gate';
 import { reuseUnchanged } from '@/utils/structural-sharing';
 import { useAuthStore } from '@/stores/authStore';
 import { GroupBoundNotesReadOnly } from '@/features/notes/components/GroupBoundNotesReadOnly';
+import { CitySectionTitle, shouldShowCityTitles } from '@/features/notes/components/GroupNotesFilterParts';
+import { NoteSearchField } from '@/features/notes/components/NoteSearchField';
+import { filterNotesByQuery, groupNotesByCity } from '@/features/notes/utils/group-notes-by-city';
 import {
   NOTE_WORK_STATUS_ICON,
   noteWorkStatusFill,
@@ -366,6 +369,12 @@ function NoteManagementContent() {
       ),
     [conversationID, currentUserID, notes],
   );
+  const [noteQuery, setNoteQuery] = useState('');
+  const sourceSections = useMemo(
+    () => groupNotesByCity(filterNotesByQuery(sourceNotes, noteQuery)),
+    [noteQuery, sourceNotes],
+  );
+  const showCityTitles = shouldShowCityTitles(sourceSections);
   const unboundNotes = useMemo(
     () =>
       notes.filter(
@@ -702,6 +711,8 @@ function NoteManagementContent() {
         style={s.container}
         contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 96 }]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         {error ? <View style={s.emptyRow}>
           <Text style={d.centerText}>{t('chat.groupManagement.loadFailed', { defaultValue: '笔记管理加载失败' })}</Text>
@@ -721,6 +732,9 @@ function NoteManagementContent() {
             </View>
           </View>
         </View>
+        {sourceNotes.length > 0 ? (
+          <NoteSearchField value={noteQuery} onChangeText={setNoteQuery} />
+        ) : null}
         {notesLoading ? (
           <ActivityIndicator style={s.emptyRow} color={colors.primary} />
         ) : null}
@@ -732,8 +746,21 @@ function NoteManagementContent() {
               })}
             </Text>
           </View>
+        ) : sourceSections.length === 0 ? (
+          <View style={[s.surfaceCard, d.surfaceCard, s.emptyRow]}>
+            <Text style={d.empty}>
+              {t('notes.searchNoResults', { defaultValue: '没有找到相关笔记' })}
+            </Text>
+          </View>
         ) : (
-          sourceNotes.map(renderNoteRow)
+          sourceSections.map((section) => (
+            <Fragment key={section.key}>
+              {showCityTitles ? (
+                <CitySectionTitle city={section.city} count={section.notes.length} />
+              ) : null}
+              {section.notes.map(renderNoteRow)}
+            </Fragment>
+          ))
         )}
       </ScrollView>
     );

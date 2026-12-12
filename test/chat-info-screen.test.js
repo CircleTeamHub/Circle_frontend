@@ -80,7 +80,7 @@ test('chat info screen renders a dedicated group info layout for group conversat
   assert.match(source, /const COLLAPSED_GROUP_MEMBER_ROWS = 4/);
   assert.match(
     source,
-    /const collapsedGroupMemberLimit =\s*GROUP_MEMBER_COLUMNS \* COLLAPSED_GROUP_MEMBER_ROWS - \(canManageGroup \? 1 : 0\)/,
+    /const collapsedGroupMemberLimit =\s*GROUP_MEMBER_COLUMNS \* COLLAPSED_GROUP_MEMBER_ROWS - \(canManageGroup \? 2 : 0\)/,
   );
   assert.match(source, /groupMembers\.slice\(0,\s*collapsedGroupMemberLimit\)/);
   assert.match(source, /groupMembers\.length > collapsedGroupMemberLimit/);
@@ -937,4 +937,22 @@ test('a failed member directory fetch drops the cached roster only when access i
   assert.match(source, /\} catch \(error\) \{[\s\S]{0,300}?if \(denied\) \{ evictGroupInfoCache\(sessionEpoch, groupDataKey\); setGroupMembers\(\[\]\); \}\n\s*\}\n\s*\};\n\s*void loadMemberDirectory\(\);/);
   // 只有 pending/failed 才允许先画缓存名单;denied 一律不画。
   assert.match(source, /standaloneDirectoryAccess === 'pending' \|\| standaloneDirectoryAccess === 'failed'/);
+});
+
+test('group managers remove members from the ➖ cell and from the group management row', () => {
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/chat/screens/ChatInfoScreen.tsx'),
+    'utf8',
+  );
+  const manage = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/chat/screens/GroupManageScreen.tsx'),
+    'utf8',
+  );
+  assert.match(source, /testID="chat-info-remove-member"/);
+  assert.match(source, /<Ionicons name="remove"/);
+  assert.match(source, /groupMembers\.filter\(\(member\) => groupAdmin\.canKick\(member\)\)/);
+  assert.match(source, /groupAdmin\.kick\(member\)/);
+  // 群管理里原来的「移出群成员」那一行也保留(12-06 用户要求两处都有)。
+  assert.match(manage, /testID="group-manage-remove-member"/);
+  assert.match(manage, /else if \(mode === 'remove'\) groupAdmin\.kick\(member\)/);
 });

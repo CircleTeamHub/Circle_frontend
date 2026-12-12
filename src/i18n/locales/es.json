@@ -407,6 +407,7 @@
       "expandedComposerTitle": "Editar mensaje",
       "disappearingMessageNotice": "Tus nuevos mensajes desaparecen {{duration}} después de que el destinatario los lea.",
       "personalDisappearingMessageNotice": "Tus nuevos mensajes desaparecen {{duration}} después de que el destinatario los lea.",
+      "groupDisappearingMessageNotice": "Tus nuevos mensajes en este grupo desaparecen {{duration}} después de enviarse.",
       "attachmentPanelLabel": "Abrir panel de adjuntos",
       "voiceInputLabel": "Entrada de voz",
       "emojiPanelLabel": "Abrir panel de emojis",
@@ -777,7 +778,8 @@
       },
       "noteOffShelf": "Retirado",
       "groupNotes": "Notas del grupo",
-      "boundNotesHint": "Notas que el propietario vinculó a este grupo. Su estado se actualiza cuando el propietario lo cambia."
+      "boundNotesHint": "Notas que el propietario vinculó a este grupo. Su estado se actualiza cuando el propietario lo cambia.",
+      "noCity": "Sin ciudad"
     },
     "groupEvent": {
       "system": "Sistema",
@@ -1185,6 +1187,7 @@
     "newGroupNameRequired": "Introduce un nombre de grupo",
     "newGroupCreateFailed": "No se pudo crear el grupo: {{error}}",
     "newGroupDefaultName": "Chat de grupo",
+    "previewWithSender": "{{name}}: {{preview}}",
     "inviteGroupMembersTitle": "Invitar amigos",
     "inviteGroupMembersSubtitle": "Invita amigos a {{groupName}}",
     "inviteGroupMembersRule": "Mientras el grupo tenga 30 miembros o menos, tus amigos se unen al instante; después deben aceptar la invitación.",
@@ -1428,7 +1431,11 @@
       },
       "unsupportedAudio": "Formato de audio no compatible. Elige un archivo M4A, MP3, AAC, WAV, OGG o WebM.",
       "cityLabel": "Ciudad",
-      "cityClear": "Quitar ciudad"
+      "cityClear": "Quitar ciudad",
+      "mediaSort": {
+        "title": "Reordenar",
+        "hint": "Mantén pulsado el asa de la izquierda y arrastra hacia arriba o abajo"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "Inténtalo de nuevo",
@@ -1444,7 +1451,7 @@
       },
       "videoRejectedTitle": "No se puede subir el video",
       "videosRejectedMessage": "Se omitieron {{count}} videos que no cumplen los requisitos de carga.",
-      "videoTooLargeMessage": "Elige un video de menos de 200MB",
+      "videoTooLargeMessage": "Elige un video de menos de 100MB",
       "videoTooLongMessage": "Elige un video de menos de 10 minutos",
       "mediaTypeLimitTitle": "Límite alcanzado",
       "mediaTypeLimitFull": "{{limit}}. Ya no caben más.",
@@ -1511,7 +1518,7 @@
     "interruptedSaved": "{{count}} ediciones sin terminar se guardaron como notas",
     "resumeInterrupted": "Seguir editando la nota sin guardar",
     "unlistedTitle": "Notas retiradas",
-    "unlistedAutoDeleteHint": "Las notas retiradas se eliminan a los 60 días. Hasta entonces, puedes volver a publicarlas desde el menú de la nota. Los demás las siguen viendo, marcadas como «Retirado».",
+    "unlistedAutoDeleteHint": "Las notas retiradas se eliminan a los 60 días; hasta entonces puedes volver a publicarlas aquí. Los demás las siguen viendo, marcadas como «Retirado».",
     "format": {
       "fullDate": "{{day}}/{{month}}/{{year}} · {{weekday}}",
       "groupOverflow": "{{first}}, {{second}} +{{extra}}",
@@ -1529,6 +1536,7 @@
       }
     },
     "stats": "{{groupCount}} grupos · {{noteCount}} notas",
+    "statsWithUnlisted": "{{groupCount}} grupos · {{noteCount}} notas · {{unlistedCount}} retiradas",
     "noteCount": "Notas: {{count}}",
     "tabs": {
       "all": "Todas",
@@ -1691,23 +1699,27 @@
       "dragHandle": "Arrastra para reordenar",
       "moveToFront": "Mover «{{title}}» arriba",
       "done": "Listo"
-    }
+    },
+    "searchByPlacePlaceholder": "Buscar por título, ciudad, dirección o texto",
+    "searchNoResults": "No hay notas que coincidan",
+    "unlistedBatchRelist": "Volver a publicar",
+    "unlistedRelistSelected": "Volver a publicar ({{count}})"
   },
   "tempChats": {
     "title": "Puestos",
-    "create": "Crear chat temporal",
+    "create": "Crear chat de puesto",
     "refresh": "Actualizar puestos",
-    "loading": "Cargando chats temporales",
-    "createFailed": "No se pudo crear el chat temporal",
-    "loadFailed": "No se pudieron cargar los chats temporales",
-    "openFailed": "No se pudo entrar al chat temporal, reinténtalo",
-    "expiredNow": "Este chat temporal ha caducado.",
-    "empty": "No hay chats temporales",
+    "loading": "Cargando chats de puesto",
+    "createFailed": "No se pudo crear el chat de puesto",
+    "loadFailed": "No se pudieron cargar los chats de puesto",
+    "openFailed": "No se pudo entrar al chat de puesto, reinténtalo",
+    "expiredNow": "Este chat de puesto ha caducado.",
+    "empty": "No hay chats de puesto",
     "guests": "Invitados {{count}}/{{max}}",
     "expiresAt": "Caduca {{time}}",
-    "createTitle": "Nuevo chat temporal",
+    "createTitle": "Nuevo chat de puesto",
     "titleLabel": "Título",
-    "titlePlaceholder": "Chat temporal",
+    "titlePlaceholder": "Chat de puesto",
     "durationLabel": "Duración",
     "membersLabel": "Límite de miembros",
     "membersUnit": "{{count}} personas",
@@ -1725,14 +1737,14 @@
     "copyFailed": "No se pudo copiar el enlace, inténtalo de nuevo",
     "inviteLink": "Enlace de invitación",
     "copyLink": "Copiar enlace",
-    "endConfirmTitle": "¿Terminar este chat temporal?",
+    "endConfirmTitle": "¿Terminar este chat de puesto?",
     "endConfirmMessage": "Los invitados serán expulsados y no podrán volver a unirse una vez que termine.",
     "endConfirm": "Terminar",
     "endFailed": "No se pudo terminar, reinténtalo",
     "actionDelete": "Eliminar",
-    "deleteConfirmTitle": "¿Eliminar este chat temporal?",
+    "deleteConfirmTitle": "¿Eliminar este chat de puesto?",
     "deleteConfirmMessage": "Se quitará de tu lista junto con su conversación.",
-    "deleteActiveConfirmMessage": "Este chat temporal sigue activo. Al eliminarlo primero se termina el chat, se expulsa a todos los invitados y el enlace de invitación deja de funcionar.",
+    "deleteActiveConfirmMessage": "Este chat de puesto sigue activo. Al eliminarlo primero se termina el chat, se expulsa a todos los invitados y el enlace de invitación deja de funcionar.",
     "deleteConfirm": "Eliminar",
     "deleteFailed": "No se pudo eliminar, reinténtalo",
     "status": {
@@ -2293,6 +2305,7 @@
       "CIRCLE_INVITATION_REJECTED": "se rechazó una plaza de invitación en {{circle}}",
       "CIRCLE_ADMIN_OVERRIDE_APPROVED": "un administrador aprobó tu solicitud en {{circle}}",
       "CIRCLE_POST_SIGNUP_CREATED": "se inscribió en tu publicación del círculo",
+      "withPostCircle": "[{{circle}}] {{summary}}",
       "CIRCLE_POST_AUTO_ENDED": "dale un me gusta a los amigos con quienes disfrutaste colaborar",
       "CIRCLE_POST_COLLABORATION_RECOGNIZED": "disfrutó colaborar contigo y te dio un me gusta",
       "CIRCLE_INVITATION_RECEIVED": "te invitó a unirte a {{circle}}",
@@ -2369,12 +2382,15 @@
     "noResults": "Sin resultados",
     "messageMatchCount": "{{count}} mensajes relacionados",
     "placeholder": "Buscar...",
-    "placeholderHint": "Escribe una palabra clave para buscar chats y amigos",
+    "placeholderHint": "Escribe una palabra clave para buscar contactos, grupos, mensajes y notas",
     "sections": {
       "chats": "Chats",
-      "friends": "Amigos"
+      "contacts": "Contactos",
+      "groups": "Chats grupales",
+      "notes": "Notas"
     },
-    "title": "Buscar"
+    "title": "Buscar",
+    "globalPlaceholder": "Buscar contactos, grupos, mensajes y notas"
   },
   "contacts": {
     "title": "Contactos",
@@ -3990,11 +4006,11 @@
     "INVITATION_VIEW_FORBIDDEN": "No tienes permiso para ver esta invitación",
     "INVITATION_INVALID_CURSOR": "Esta página de invitaciones caducó. Actualiza e inténtalo de nuevo.",
     "TEMP_CHAT_LINK_INVALID": "Enlace no válido",
-    "TEMP_CHAT_ENDED": "Este chat temporal ha finalizado",
+    "TEMP_CHAT_ENDED": "Este chat de puesto ha finalizado",
     "TEMP_CHAT_FULL": "Este chat está lleno",
     "TEMP_CHAT_CREATOR_ONLY": "Solo el creador puede finalizar este chat",
     "TEMP_CHAT_UPLOAD_QUOTA_EXCEEDED": "Has alcanzado el límite de subida, inténtalo más tarde",
-    "TEMP_CHAT_DAILY_CREATE_LIMIT": "Puedes crear hasta 5 chats temporales al día. Vuelve a intentarlo mañana.",
+    "TEMP_CHAT_DAILY_CREATE_LIMIT": "Puedes crear hasta 5 chats de puesto al día. Vuelve a intentarlo mañana.",
     "PLAZA_MEMBERSHIP_REQUIRED": "Mejora tu membresía para ver publicaciones del círculo",
     "PLAZA_NOT_ACTIVE_MEMBER": "Solo los miembros activos del círculo pueden publicar",
     "PLAZA_ADMIN_ONLY_POST": "Solo los administradores pueden publicar en este círculo",
@@ -4167,7 +4183,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "Las respuestas de seguridad no son correctas",
     "CHAT_CLEAR_REQUEST_HANDLED": "Esta solicitud ya se gestionó",
     "CHAT_PIN_LIMIT_REACHED": "Puedes fijar hasta 5 mensajes. Quita uno primero.",
-    "NOTE_MEDIA_TYPE_LIMIT": "Una nota puede tener hasta 9 fotos, 5 vídeos y 5 vídeos de verificación"
+    "NOTE_MEDIA_TYPE_LIMIT": "Una nota puede tener hasta 20 fotos, 5 vídeos y 5 vídeos de verificación"
   },
   "qr": {
     "loginDeprecatedTitle": "El inicio de sesión por QR ya no está disponible",

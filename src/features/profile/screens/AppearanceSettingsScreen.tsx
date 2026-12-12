@@ -28,6 +28,9 @@ export default function AppearanceSettingsScreen() {
   const mergeAvatar = useAppSettingsStore(
     (state) => state.settings.mergeAvatar,
   );
+  const showOriginalGroupName = useAppSettingsStore(
+    (state) => state.settings.showOriginalGroupName,
+  );
   const pinnedFoldCount = useAppSettingsStore((state) => state.pinnedFoldCount);
   const setSetting = useAppSettingsStore((state) => state.setSetting);
   const setPinnedFoldCount = useAppSettingsStore(
@@ -151,6 +154,14 @@ export default function AppearanceSettingsScreen() {
                     ? t('settingsDetails.appearance.unlimited')
                     : String(pinnedFoldCount),
                 onPress: () => setPinnedFoldSheetVisible(true),
+              },
+              {
+                id: 'show-original-group-name',
+                labelKey: 'settingsDetails.appearance.showOriginalGroupName',
+                subtitleKey: 'settingsDetails.appearance.showOriginalGroupNameHint',
+                type: 'toggle',
+                value: showOriginalGroupName,
+                onValueChange: (value) => setSetting('showOriginalGroupName', value),
               },
             ],
           },

@@ -310,10 +310,12 @@ export async function deleteNoteDraft(id: string): Promise<void> {
 export async function importNoteChatMedia(
   noteId: string,
   sections: NoteChatMediaSection[],
+  mediaTypes?: ('IMAGE' | 'VIDEO')[],
 ): Promise<NoteChatMediaImportResult> {
   return markNoteWrite(apiClient<NoteChatMediaImportResult>(`/note/${noteId}/chat-media`, {
     method: 'POST',
-    body: { sections },
+    // mediaTypes 需要后端带同名字段的版本(旧后端 forbidNonWhitelisted 会 400),只在要过滤时才带。
+    body: mediaTypes ? { sections, mediaTypes } : { sections },
   }), false);
 }
 

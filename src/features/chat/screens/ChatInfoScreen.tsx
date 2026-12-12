@@ -23,6 +23,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { GroupChatAvatar } from '@/components/ui/group-chat-avatar';
 import { AvatarPhotoViewer } from '@/components/ui/avatar-photo-viewer';
 import { OptionPickerSheet } from '@/components/ui/option-picker-sheet';
+import { GroupMemberPickerSheet } from '@/features/chat/components/group-member-picker-sheet';
 import { KeyboardAvoidingContainer } from '@/components/ui/keyboard-avoiding-container';
 import {
   MODAL_INPUT_NATIVE_AUTO_FOCUS,
@@ -462,7 +463,8 @@ export default function ChatInfoScreen() {
   const canManageGroup = isOwner || isAdmin;
   // 全群清空仅限群主；阅后即焚由每个成员管理自己的新消息。
   const canClearGroupForEveryone = isOwner;
-  const collapsedGroupMemberLimit = GROUP_MEMBER_COLUMNS * COLLAPSED_GROUP_MEMBER_ROWS - (canManageGroup ? 1 : 0);
+  // 折叠时末尾要给 ➕(拉人)和 ➖(移出,群主/管理员才有)各留一格。
+  const collapsedGroupMemberLimit = GROUP_MEMBER_COLUMNS * COLLAPSED_GROUP_MEMBER_ROWS - (canManageGroup ? 2 : 0);
   // 每格宽 = (屏宽 - 页面和卡片的左右内边距) / 列数。头像不超过格宽、两边各留一点缝；
   // 固定 56 时折叠屏外屏（约 344dp）一格只有 ~53dp，相邻头像会叠在一起。
   const groupMemberAvatarSize = Math.min(
@@ -1309,6 +1311,20 @@ export default function ChatInfoScreen() {
     onError: openActionError,
   });
 
+  // 宫格 ➕ 旁边的 ➖:直接从聊天信息页选人移出(原来要进群管理才能做)。
+  const [removePickerVisible, setRemovePickerVisible] = useState(false);
+  const removableGroupMembers = useMemo(
+    () => (removePickerVisible ? groupMembers.filter((member) => groupAdmin.canKick(member)) : []),
+    [groupAdmin, groupMembers, removePickerVisible],
+  );
+  const handlePickMemberToRemove = useCallback(
+    (member: ChatMemberDto) => {
+      setRemovePickerVisible(false);
+      groupAdmin.kick(member);
+    },
+    [groupAdmin],
+  );
+
   const silenceOptions = SILENCE_DURATION_OPTIONS.map((seconds) => ({
     label: silenceDurationLabel(seconds),
     value: seconds,
@@ -1951,6 +1967,25 @@ export default function ChatInfoScreen() {
                   </View>
                 </Pressable>
               ) : null}
+              {canManageGroup ? (
+                <Pressable
+                  style={s.groupMemberCell}
+                  onPress={() => setRemovePickerVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('chat.groupManagement.removeMembers', { defaultValue: '移出群成员' })}
+                  testID="chat-info-remove-member"
+                >
+                  <View
+                    style={[
+                      s.addMemberBox,
+                      d.addMemberBox,
+                      { width: groupMemberAvatarSize, height: groupMemberAvatarSize },
+                    ]}
+                  >
+                    <Ionicons name="remove" size={30} color={colors.textSecondary} />
+                  </View>
+                </Pressable>
+              ) : null}
             </View>
             {groupMembers.length > collapsedGroupMemberLimit ? (
               <Pressable style={s.moreMembersButton} onPress={() => setGroupMembersExpanded((current) => !current)}>
@@ -2151,6 +2186,13 @@ export default function ChatInfoScreen() {
             />
           </View>
         </ScrollView>
+        <GroupMemberPickerSheet
+          visible={removePickerVisible}
+          title={t('chat.groupManagement.removeMembers', { defaultValue: '移出群成员' })}
+          members={removableGroupMembers}
+          onSelect={handlePickMemberToRemove}
+          onClose={() => setRemovePickerVisible(false)}
+        />
         <OptionPickerSheet
           visible={silenceTarget !== null}
           title={t('chat.silencePickDuration', { defaultValue: '选择禁言时长' })}

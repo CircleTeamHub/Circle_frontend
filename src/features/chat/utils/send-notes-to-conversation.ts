@@ -204,7 +204,11 @@ export async function sendNotesToConversation({
     let imported: ImportedNoteChatMedia[] = [];
     if (copiesMedia) {
       try {
-        const importedResult = await importNoteChatMedia(note.id, sections);
+        const importedResult = await importNoteChatMedia(
+          note.id,
+          sections,
+          options.videosOnly ? ['VIDEO'] : undefined,
+        );
         failures += importedResult.failedCount ?? 0;
         imported = importedResult.items;
       } catch (error) {

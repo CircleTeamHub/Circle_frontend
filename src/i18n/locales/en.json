@@ -347,6 +347,7 @@
     "newGroupNameRequired": "Please enter a group name",
     "newGroupCreateFailed": "Failed to create group: {{error}}",
     "newGroupDefaultName": "Group Chat",
+    "previewWithSender": "{{name}}: {{preview}}",
     "inviteGroupMembersTitle": "Invite Friends",
     "inviteGroupMembersSubtitle": "Invite friends to {{groupName}}",
     "inviteGroupMembersRule": "Friends join right away while the group has 30 members or fewer; past that, they need to accept.",
@@ -436,6 +437,7 @@
       "CIRCLE_INVITATION_REJECTED": "an invitation slot in {{circle}} was rejected",
       "CIRCLE_ADMIN_OVERRIDE_APPROVED": "an admin approved your request in {{circle}}",
       "CIRCLE_POST_SIGNUP_CREATED": "signed up for your circle post",
+      "withPostCircle": "[{{circle}}] {{summary}}",
       "CIRCLE_POST_AUTO_ENDED": "give a like to the friends you enjoyed working with",
       "CIRCLE_POST_COLLABORATION_RECOGNIZED": "enjoyed working with you and gave you a like",
       "CIRCLE_INVITATION_RECEIVED": "invited you to join {{circle}}",
@@ -551,6 +553,7 @@
       "expandedComposerTitle": "Edit message",
       "disappearingMessageNotice": "Your new messages disappear {{duration}} after the recipient reads them.",
       "personalDisappearingMessageNotice": "Your new messages disappear {{duration}} after the recipient reads them.",
+      "groupDisappearingMessageNotice": "Your new messages in this group disappear {{duration}} after they are sent.",
       "attachmentPanelLabel": "Open attachment panel",
       "voiceInputLabel": "Voice input",
       "emojiPanelLabel": "Open emoji panel",
@@ -921,7 +924,8 @@
       },
       "noteOffShelf": "Off shelf",
       "groupNotes": "Group notes",
-      "boundNotesHint": "Notes the group owner linked to this group. Their status updates as the owner changes it."
+      "boundNotesHint": "Notes the group owner linked to this group. Their status updates as the owner changes it.",
+      "noCity": "No city"
     },
     "groupEvent": {
       "system": "System",
@@ -2941,19 +2945,19 @@
   },
   "tempChats": {
     "title": "Seats",
-    "create": "Create Temporary Chat",
+    "create": "Create Seat Chat",
     "refresh": "Refresh seats",
-    "loading": "Loading temporary chats",
-    "createFailed": "Failed to create temporary chat",
-    "loadFailed": "Failed to load temporary chats",
-    "openFailed": "Failed to enter temporary chat, please retry",
-    "expiredNow": "This temporary chat has expired.",
-    "empty": "No temporary chats",
+    "loading": "Loading seat chats",
+    "createFailed": "Failed to create seat chat",
+    "loadFailed": "Failed to load seat chats",
+    "openFailed": "Failed to enter seat chat, please retry",
+    "expiredNow": "This seat chat has expired.",
+    "empty": "No seat chats",
     "guests": "Guests {{count}}/{{max}}",
     "expiresAt": "Expires {{time}}",
-    "createTitle": "New temporary chat",
+    "createTitle": "New seat chat",
     "titleLabel": "Title",
-    "titlePlaceholder": "Temporary chat",
+    "titlePlaceholder": "Seat chat",
     "durationLabel": "Duration",
     "membersLabel": "Member limit",
     "membersUnit": "{{count}} people",
@@ -2971,14 +2975,14 @@
     "copyFailed": "Failed to copy link, please retry",
     "inviteLink": "Invite link",
     "copyLink": "Copy link",
-    "endConfirmTitle": "End this temporary chat?",
+    "endConfirmTitle": "End this seat chat?",
     "endConfirmMessage": "Guests will be removed and can no longer join once it ends.",
     "endConfirm": "End",
     "endFailed": "Failed to end, please retry",
     "actionDelete": "Delete",
-    "deleteConfirmTitle": "Delete this temporary chat?",
+    "deleteConfirmTitle": "Delete this seat chat?",
     "deleteConfirmMessage": "It will be removed from your list, along with its conversation.",
-    "deleteActiveConfirmMessage": "This temporary chat is still active. Deleting it ends the chat first, removes all guests and disables the invite link.",
+    "deleteActiveConfirmMessage": "This seat chat is still active. Deleting it ends the chat first, removes all guests and disables the invite link.",
     "deleteConfirm": "Delete",
     "deleteFailed": "Failed to delete, please retry",
     "status": {
@@ -3179,7 +3183,11 @@
       },
       "unsupportedAudio": "Unsupported audio format. Choose an M4A, MP3, AAC, WAV, OGG or WebM file.",
       "cityLabel": "City",
-      "cityClear": "Remove city"
+      "cityClear": "Remove city",
+      "mediaSort": {
+        "title": "Reorder",
+        "hint": "Hold the handle on the left and drag up or down"
+      }
     },
     "editor": {
       "mediaUploadFailedMessage": "Please try again",
@@ -3195,7 +3203,7 @@
       },
       "videoRejectedTitle": "Video can't be uploaded",
       "videosRejectedMessage": "Skipped {{count}} videos that do not meet the upload requirements.",
-      "videoTooLargeMessage": "Choose a video under 200MB",
+      "videoTooLargeMessage": "Choose a video under 100MB",
       "videoTooLongMessage": "Choose a video under 10 minutes",
       "mediaTypeLimitTitle": "Limit reached",
       "mediaTypeLimitFull": "{{limit}}. This one is full.",
@@ -3262,7 +3270,7 @@
     "interruptedSaved": "Saved {{count}} unfinished edits as notes",
     "resumeInterrupted": "Continue editing the unsaved note",
     "unlistedTitle": "Unlisted notes",
-    "unlistedAutoDeleteHint": "Unlisted notes are deleted after 60 days. Until then, you can relist them from the note menu. Others still see them, marked \"Off shelf\".",
+    "unlistedAutoDeleteHint": "Unlisted notes are deleted after 60 days; you can relist them here until then. Others still see them, marked \"Off shelf\".",
     "format": {
       "fullDate": "{{year}}-{{month}}-{{day}} · {{weekday}}",
       "groupOverflow": "{{first}}, {{second}} +{{extra}}",
@@ -3280,6 +3288,7 @@
       }
     },
     "stats": "{{groupCount}} groups · {{noteCount}} notes",
+    "statsWithUnlisted": "{{groupCount}} groups · {{noteCount}} notes · {{unlistedCount}} unlisted",
     "noteCount": "Notes: {{count}}",
     "tabs": {
       "all": "All",
@@ -3442,19 +3451,26 @@
       "dragHandle": "Drag to reorder",
       "moveToFront": "Move \"{{title}}\" to the top",
       "done": "Done"
-    }
+    },
+    "searchByPlacePlaceholder": "Search title, city, address or text",
+    "searchNoResults": "No matching notes",
+    "unlistedBatchRelist": "Relist",
+    "unlistedRelistSelected": "Relist ({{count}})"
   },
   "search": {
     "loadFriendsFailed": "Failed to load friends, please try again",
     "noResults": "No results",
     "messageMatchCount": "{{count}} related messages",
     "placeholder": "Search...",
-    "placeholderHint": "Type a keyword to search chats and friends",
+    "placeholderHint": "Type a keyword to search contacts, groups, messages and notes",
     "sections": {
       "chats": "Chats",
-      "friends": "Friends"
+      "contacts": "Contacts",
+      "groups": "Group chats",
+      "notes": "Notes"
     },
-    "title": "Search"
+    "title": "Search",
+    "globalPlaceholder": "Search contacts, groups, messages, notes"
   },
   "share": {
     "title": {
@@ -3990,11 +4006,11 @@
     "INVITATION_VIEW_FORBIDDEN": "You aren't allowed to view this invitation",
     "INVITATION_INVALID_CURSOR": "This invitation page expired. Please refresh and try again.",
     "TEMP_CHAT_LINK_INVALID": "Invalid link",
-    "TEMP_CHAT_ENDED": "This temporary chat has ended",
+    "TEMP_CHAT_ENDED": "This seat chat has ended",
     "TEMP_CHAT_FULL": "This chat is full",
     "TEMP_CHAT_CREATOR_ONLY": "Only the creator can end this chat",
     "TEMP_CHAT_UPLOAD_QUOTA_EXCEEDED": "Upload quota reached, please try again later",
-    "TEMP_CHAT_DAILY_CREATE_LIMIT": "You can create up to 5 temporary chats per day. Try again tomorrow.",
+    "TEMP_CHAT_DAILY_CREATE_LIMIT": "You can create up to 5 seat chats per day. Try again tomorrow.",
     "PLAZA_MEMBERSHIP_REQUIRED": "Upgrade your membership to view circle posts",
     "PLAZA_NOT_ACTIVE_MEMBER": "Only active circle members can post",
     "PLAZA_ADMIN_ONLY_POST": "Only admins can post in this circle",
@@ -4167,7 +4183,7 @@
     "AUTH_SECURITY_ANSWERS_INVALID": "The security answers are incorrect",
     "CHAT_CLEAR_REQUEST_HANDLED": "This request has already been handled",
     "CHAT_PIN_LIMIT_REACHED": "You can pin up to 5 messages. Unpin one first.",
-    "NOTE_MEDIA_TYPE_LIMIT": "A note can have up to 9 photos, 5 videos and 5 verification videos"
+    "NOTE_MEDIA_TYPE_LIMIT": "A note can have up to 20 photos, 5 videos and 5 verification videos"
   },
   "qr": {
     "loginDeprecatedTitle": "QR login is no longer available",
