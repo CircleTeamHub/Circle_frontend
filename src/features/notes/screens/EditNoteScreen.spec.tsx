@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, StyleSheet, View, type KeyboardEvent } from 'react-native';
 import { setAudioModeAsync } from 'expo-audio';
 import EditNoteScreen, { draftRecordFromServer, draftFingerprint } from './EditNoteScreen';
+import { NoteMediaSortSheet } from '@/features/notes/components/NoteMediaSortSheet';
 import { VideoDraftPreview } from '@/features/notes/components/VideoDraftPreview';
 import { NoteVideoViewer } from '@/features/notes/components/NoteVideoViewer';
 import { ImageViewer } from '@/components/ui/image-viewer';
@@ -307,6 +308,33 @@ test('stacks complete editor images at full width and opens the tapped image in 
   fireEvent.press(screen.getByRole('button', { name: 'notes.edit.done' }));
   await waitFor(() => expect(updateNote).toHaveBeenCalled());
   expect(jest.mocked(updateNote).mock.calls.at(-1)?.[1].sections?.media?.items.map((item) => item.objectKey)).toEqual([images[1].objectKey]);
+});
+
+test('reorders photos inside one image group and saves them in the new order', async () => {
+  mockRouteId = 'reorder-images';
+  const images = [
+    { id: 'one', type: 'IMAGE', objectKey: 'notes/one.jpg', url: 'https://cdn.example/one.jpg', sortOrder: 0 },
+    { id: 'two', type: 'IMAGE', objectKey: 'notes/two.jpg', url: 'https://cdn.example/two.jpg', sortOrder: 1 },
+  ];
+  mockFetchNoteDetail.mockResolvedValue({
+    title: 'Images', contentJson: [], media: images, sections: { media: { items: images } }, groups: [], pinned: false,
+    createdAt: '2026-01-01T00:00:00Z',
+  });
+  render(<EditNoteScreen />);
+  await screen.findAllByTestId('note-media-preview-image');
+
+  // 11.16 测试清单第 20 条:两张以上才给「调整顺序」,面板里拖完按新顺序显示和保存。
+  fireEvent.press(screen.getByTestId('note-media-sort-open'));
+  const sheet = screen.UNSAFE_getByType(NoteMediaSortSheet);
+  expect(sheet.props.items.map((item: { clientId: string }) => item.clientId)).toHaveLength(2);
+  act(() => sheet.props.onReorder([...sheet.props.items].reverse().map((item: { clientId: string }) => item.clientId)));
+  expect(screen.getAllByTestId('note-media-preview-image').map((image) => image.props.source.uri))
+    .toEqual([images[1].url, images[0].url]);
+
+  fireEvent.press(screen.getByRole('button', { name: 'notes.edit.done' }));
+  await waitFor(() => expect(updateNote).toHaveBeenCalled());
+  expect(jest.mocked(updateNote).mock.calls.at(-1)?.[1].sections?.media?.items.map((item) => item.objectKey))
+    .toEqual([images[1].objectKey, images[0].objectKey]);
 });
 
 test('keeps legacy audio editable and saves its attachment after removing the recording toolbar entry', async () => {
@@ -909,12 +937,12 @@ test('keeps the placeholder and reports when a video preview cannot load', async
   expect(screen.getByTestId('note-media-preview-video-loading')).toBeTruthy();
 });
 
-test('caps a web-overflow photo pick at the 9-photo note limit in picker order and says what was skipped', async () => {
+test('caps a web-overflow photo pick at the 20-photo note limit in picker order and says what was skipped', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   mockRequestPermission.mockResolvedValue({ granted: true });
   mockLaunchPicker.mockResolvedValue({
     canceled: false,
-    assets: Array.from({ length: 12 }, (_, index) => ({
+    assets: Array.from({ length: 24 }, (_, index) => ({
       uri: `file:///section-${index}.jpg`, width: 100, height: 80,
     })),
   });
@@ -931,11 +959,11 @@ test('caps a web-overflow photo pick at the 9-photo note limit in picker order a
   render(<EditNoteScreen />);
   pressComposer('image');
 
-  // 每条笔记最多 9 张照片:选择器只给 9 个名额,网页端多选了也只上传前 9 张。
-  await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(9));
-  expect(mockLaunchPicker).toHaveBeenCalledWith(expect.objectContaining({ selectionLimit: 9 }));
+  // 每条笔记最多 20 张照片:选择器只给 20 个名额,网页端多选了也只上传前 20 张。
+  await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(20));
+  expect(mockLaunchPicker).toHaveBeenCalledWith(expect.objectContaining({ selectionLimit: 20 }));
   expect(mockRequestPresign.mock.calls.map(([request]) => request.filename)).toEqual(
-    Array.from({ length: 9 }, (_, index) => `section-${index}.jpg`),
+    Array.from({ length: 20 }, (_, index) => `section-${index}.jpg`),
   );
   expect(alert).toHaveBeenCalledWith(
     'notes.editor.mediaTypeLimitTitle',
@@ -975,9 +1003,9 @@ test('does not start queued note images after switching accounts', async () => {
   expect(mockUploadFile).toHaveBeenCalledTimes(3);
 });
 
-test('each add button opens the picker with only the slots left for that kind (9 photos / 5 videos / 5 verification videos)', async () => {
+test('each add button opens the picker with only the slots left for that kind (20 photos / 5 videos / 5 verification videos)', async () => {
   mockRouteId = 'limit-slots';
-  const photos = Array.from({ length: 7 }, (_, index) => ({
+  const photos = Array.from({ length: 18 }, (_, index) => ({
     id: `p${index}`, type: 'IMAGE', objectKey: `notes/p${index}.jpg`, url: `https://cdn.example/p${index}.jpg`, sortOrder: index,
   }));
   const showcase = Array.from({ length: 4 }, (_, index) => ({
@@ -1004,10 +1032,10 @@ test('each add button opens the picker with only the slots left for that kind (9
   expect(mockLaunchPicker).toHaveBeenLastCalledWith(expect.objectContaining({ selectionLimit: 1 }));
 });
 
-test('a note that already has 9 photos does not open the photo picker and says it is full', async () => {
+test('a note that already has 20 photos does not open the photo picker and says it is full', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   mockRouteId = 'full-photos';
-  const photos = Array.from({ length: 9 }, (_, index) => ({
+  const photos = Array.from({ length: 20 }, (_, index) => ({
     id: `p${index}`, type: 'IMAGE', objectKey: `notes/p${index}.jpg`, url: `https://cdn.example/p${index}.jpg`, sortOrder: index,
   }));
   mockFetchNoteDetail.mockResolvedValue({
@@ -1072,9 +1100,9 @@ test('releases overflow and removed main-editor blob previews without revoking a
   mockLaunchPicker.mockResolvedValue({
     canceled: false,
     assets: [
-      // 每条笔记最多 9 张照片:前 9 张留下,第 10 张超出名额。
+      // 每条笔记最多 20 张照片:前 20 张留下,第 21 张超出名额。
       { uri: 'blob:main-active', width: 100, height: 80 },
-      ...Array.from({ length: 8 }, (_, index) => ({ uri: `blob:main-kept-${index}` })),
+      ...Array.from({ length: 19 }, (_, index) => ({ uri: `blob:main-kept-${index}` })),
       { uri: 'blob:main-overflow' },
     ],
   });
@@ -1093,7 +1121,7 @@ test('releases overflow and removed main-editor blob previews without revoking a
 
     resolveUpload();
     await upload;
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'notes.actions.deletenotes.edit.composer.image' })).toHaveLength(9));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'notes.actions.deletenotes.edit.composer.image' })).toHaveLength(20));
     fireEvent.press(screen.getAllByRole('button', { name: 'notes.actions.deletenotes.edit.composer.image' })[0]);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:main-active');
 

@@ -17,7 +17,7 @@ function loadPickerAssets({ window, URL } = {}) {
     window,
     URL,
     require: (request) => {
-      if (request === './note-media-upload') return { MAX_NOTE_MEDIA_SELECTION: 10 };
+      if (request === './note-media-upload') return { MAX_NOTE_MEDIA_SELECTION: 20 };
       throw new Error(`unexpected dependency: ${request}`);
     },
   };
@@ -28,11 +28,11 @@ function loadPickerAssets({ window, URL } = {}) {
 
 test('caps picker assets in original order and exposes overflow for user feedback', () => {
   const { splitPickerAssets } = loadPickerAssets();
-  const assets = Array.from({ length: 12 }, (_, index) => ({ uri: `blob:asset-${index}` }));
+  const assets = Array.from({ length: 24 }, (_, index) => ({ uri: `blob:asset-${index}` }));
   const { selectedAssets, overflowAssets } = splitPickerAssets(assets);
 
-  assert.deepEqual([...selectedAssets.map((asset) => asset.uri)], assets.slice(0, 10).map((asset) => asset.uri));
-  assert.deepEqual([...overflowAssets.map((asset) => asset.uri)], assets.slice(10).map((asset) => asset.uri));
+  assert.deepEqual([...selectedAssets.map((asset) => asset.uri)], assets.slice(0, 20).map((asset) => asset.uri));
+  assert.deepEqual([...overflowAssets.map((asset) => asset.uri)], assets.slice(20).map((asset) => asset.uri));
 });
 
 test('releases owned web blob previews only after they are no longer needed', () => {

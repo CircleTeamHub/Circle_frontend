@@ -28,7 +28,7 @@ export function getNoteVideoUploadPolicyViolation({
  * 这里只负责选择器限量和提示;真正的闸门在服务端(上限前就已超的旧笔记,编辑时不拦,只拦再往上加)。
  */
 export const NOTE_MEDIA_TYPE_LIMITS = {
-  photos: 9,
+  photos: 20,
   videos: 5,
   verificationVideos: 5,
 } as const;

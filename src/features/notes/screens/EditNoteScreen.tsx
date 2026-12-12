@@ -55,6 +55,8 @@ import {
 import { VideoDraftPreview } from '@/features/notes/components/VideoDraftPreview';
 import { NoteVideoViewer } from '@/features/notes/components/NoteVideoViewer';
 import { BottomSheetModal, BottomSheetScrollView } from '@/components/ui/bottom-sheet-modal';
+import { NoteMediaSortSheet } from '@/features/notes/components/NoteMediaSortSheet';
+import { reorderMediaWithinBlock } from '@/features/notes/utils/note-media-order';
 import { ImageViewer } from '@/components/ui/image-viewer';
 import { KeyboardAvoidingContainer } from '@/components/ui/keyboard-avoiding-container';
 import {
@@ -650,6 +652,8 @@ export default function EditNoteScreen() {
   const [composerBlocks, setComposerBlocks] = useState<NoteComposerBlock[]>([]);
   const composerIdRef = useRef(0);
   const [sortMode, setSortMode] = useState(false);
+  // 同一组图片/视频的排序面板开在哪一组上(11.16 测试清单第 20 条)。
+  const [mediaSortBlock, setMediaSortBlock] = useState<{ target: SectionMediaTarget; blockId: string } | null>(null);
   const composerBlocksRef = useRef<NoteComposerBlock[]>([]);
   const [draggingComposerBlockId, setDraggingComposerBlockId] = useState<string | null>(null);
   const [composerDragStartIndex, setComposerDragStartIndex] = useState<number | null>(null);
@@ -1846,7 +1850,7 @@ export default function EditNoteScreen() {
         if (result.canceled || !pickerAssets.length) return;
 
         pickerPreviewDisposerRef.current.retainAssets(pickerAssets);
-        // 剩余名额(≤ 9)总比单次选择上限(10)严,网页端 / 安卓选择器不守 selectionLimit 时按它截。
+        // 剩余名额(≤ 20)不会超过单次选择上限(20),网页端 / 安卓选择器不守 selectionLimit 时按它截。
         const { kept: selectedAssets, dropped: overLimitAssets } =
           fitPickedAssetsToNoteMediaLimit(pickerAssets, remaining);
         if (overLimitAssets.length) {
@@ -2084,6 +2088,13 @@ export default function EditNoteScreen() {
       mediaOwnerByClientIdRef.current = nextOwners;
       setMediaOwnerByClientId(nextOwners);
     }
+  }, []);
+
+  const handleReorderSectionMedia = useCallback((target: SectionMediaTarget, orderedClientIds: string[]) => {
+    if (pendingSubmissionRef.current || saveInFlightRef.current) return;
+    const reorder = (items: EditorNoteMediaDraft[]) => reorderMediaWithinBlock(items, orderedClientIds);
+    if (target === 'media') setMediaItems(reorder);
+    else setShowcaseItems(reorder);
   }, []);
 
   const handleAddAudioFile = useCallback(async (blockId?: string) => {
@@ -3270,10 +3281,26 @@ export default function EditNoteScreen() {
   const renderMediaTiles = useCallback((
     items: EditorNoteMediaDraft[],
     target: SectionMediaTarget,
+    blockId: string,
   ) => {
     if (items.length === 0) return null;
     return (
       <View style={s.mediaPreviewList}>
+        {items.length > 1 ? (
+          <Pressable
+            testID="note-media-sort-open"
+            style={[s.mediaSortButton, { backgroundColor: colors.surface }]}
+            onPress={() => setMediaSortBlock({ target, blockId })}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={t('notes.edit.mediaSort.title', { defaultValue: '调整顺序' })}
+          >
+            <Ionicons name="swap-vertical" size={16} color={colors.iconAccent} />
+            <Text style={[s.mediaSortButtonText, { color: colors.text }]}>
+              {t('notes.edit.mediaSort.title', { defaultValue: '调整顺序' })}
+            </Text>
+          </Pressable>
+        ) : null}
         {items.map((item) => {
           const thumbUri =
             item.type === 'VIDEO' ? item.posterUrl : item.previewUri ?? item.url;
@@ -3363,6 +3390,8 @@ export default function EditNoteScreen() {
   }, [
     colors.iconAccent,
     colors.overlay,
+    colors.surface,
+    colors.text,
     colors.white,
     d.mediaPreviewTile,
     draftRouteKey,
@@ -3526,7 +3555,7 @@ export default function EditNoteScreen() {
           media: true,
           label: t('notes.edit.composer.image', { defaultValue: '图片' }),
           onRemove: () => handleRemoveComposerBlock(block),
-          content: renderMediaTiles(getMediaItemsForBlock(mediaItems, 'media', block.id), 'media'),
+          content: renderMediaTiles(getMediaItemsForBlock(mediaItems, 'media', block.id), 'media', block.id),
           actions: renderMediaAdd('media', 'image', block.id, t('notes.edit.addImage', { defaultValue: '添加图片' })),
         })}
           </>
@@ -3537,7 +3566,7 @@ export default function EditNoteScreen() {
           media: true,
           label: t('notes.edit.composer.video', { defaultValue: '视频' }),
           onRemove: () => handleRemoveComposerBlock(block),
-          content: renderMediaTiles(getMediaItemsForBlock(mediaItems, 'media', block.id), 'media'),
+          content: renderMediaTiles(getMediaItemsForBlock(mediaItems, 'media', block.id), 'media', block.id),
           actions: renderMediaAdd('media', 'video', block.id, t('notes.edit.addVideo', { defaultValue: '添加视频' })),
         });
       case 'showcase':
@@ -3546,7 +3575,7 @@ export default function EditNoteScreen() {
           media: true,
           label: t('notes.edit.sections.showcase', { defaultValue: '展示视频' }),
           onRemove: () => handleRemoveComposerBlock(block),
-          content: renderMediaTiles(getMediaItemsForBlock(showcaseItems, 'showcase', block.id), 'showcase'),
+          content: renderMediaTiles(getMediaItemsForBlock(showcaseItems, 'showcase', block.id), 'showcase', block.id),
           actions: renderMediaAdd('showcase', 'video', block.id, t('notes.edit.addShowcaseVideo', { defaultValue: '添加展示视频' })),
         });
       case 'audio':
@@ -4148,6 +4177,24 @@ export default function EditNoteScreen() {
           )}
         </BottomSheetScrollView>
       </BottomSheetModal>
+      <NoteMediaSortSheet
+        visible={mediaSortBlock !== null}
+        items={mediaSortBlock
+          ? getMediaItemsForBlock(
+            mediaSortBlock.target === 'showcase' ? showcaseItems : mediaItems,
+            mediaSortBlock.target,
+            mediaSortBlock.blockId,
+          ).map((item) => ({
+            clientId: item.clientId,
+            type: item.type,
+            thumbUri: item.type === 'VIDEO' ? item.posterUrl : item.previewUri ?? item.url,
+          }))
+          : []}
+        onClose={() => setMediaSortBlock(null)}
+        onReorder={(ids) => {
+          if (mediaSortBlock) handleReorderSectionMedia(mediaSortBlock.target, ids);
+        }}
+      />
       {previewVisible ? (
         <Modal
           visible
@@ -4767,6 +4814,16 @@ const s = StyleSheet.create({
   mediaPreviewList: {
     gap: Spacing.sm,
   },
+  mediaSortButton: {
+    alignSelf: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    minHeight: 32,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.pill,
+  },
+  mediaSortButtonText: { ...Typography.small, fontWeight: '600' },
   mediaPreviewTile: {
     width: '100%',
     aspectRatio: 1,
