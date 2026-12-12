@@ -14,7 +14,11 @@ test('group chat bubbles show sender name (remark first) above received messages
   assert.match(screen, /withGroupSenderLabel/);
   assert.match(screen, /if \(!isGroupChat\) return node;/);
   assert.match(screen, /if \(!message\.senderID\) return node;/);
-  assert.match(screen, /groupMemberNames\[currentUserID\] \|\| selfName/);
+  // 自己的群昵称以会话 DTO 的 myAlias 为准(关了「显示群成员」时成员表是空的),
+  // 字段缺失的老后端才回落成员表，最后回落账号昵称。
+  assert.match(screen, /myGroupAlias !== undefined/);
+  assert.match(screen, /groupMemberNames\[currentUserID\]/);
+  assert.match(screen, /selfGroupAlias \|\| selfName/);
   assert.match(screen, /groupManagerRoles\[currentUserID\]/);
   assert.match(screen, /s\.senderLabelRowOutgoing/);
   // 显示名优先级：本地备注 > 群成员权威昵称 > 消息昵称 > 会话标题。

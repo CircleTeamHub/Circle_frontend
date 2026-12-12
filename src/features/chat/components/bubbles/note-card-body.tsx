@@ -141,14 +141,14 @@ export function NoteCardBody({
   // 最多 4 张等宽方图;不足 4 张保持同样大小、靠左排。
   const tileSize = Math.floor((cardWidth - CARD_PADDING_HORIZONTAL * 2 - GRID_GAP * 3) / 4);
 
+  // videoCount 含展示区(验证)视频;「视频」只拷图片/视频区的视频，只有验证视频时置灰。
+  const { videos, verifications } = splitNoteVideoCounts(note.videoCount, note.showcaseCount);
   const available: Record<NoteCardSection, boolean> = {
     text: note.hasText ?? Boolean(note.contentPreview && note.contentPreview.trim()),
-    media: note.videoCount > 0,
+    media: videos > 0,
     showcase: (note.showcaseCount ?? note.imageCount) > 0,
     location: note.hasLocation ?? false,
   };
-
-  const { videos, verifications } = splitNoteVideoCounts(note.videoCount, note.showcaseCount);
   const countSegments = [
     note.imageCount > 0
       ? t('chat.noteCard.imageCount', { defaultValue: '{{count}}张图片', count: note.imageCount })

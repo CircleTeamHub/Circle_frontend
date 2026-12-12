@@ -149,13 +149,28 @@ test('all four section buttons are always there; the ones the note lacks are dis
   expect(screen.getByText('chat.noteCard.workStatus.closed')).toBeTruthy();
 });
 
+// 回归:videoCount 含验证视频，只有验证视频的笔记「视频」按钮曾亮着，点了只拷视频区、什么都不发。
+test('the video button is disabled when the only videos are verification videos', () => {
+  const onSectionPress = jest.fn();
+  render(
+    <NoteCardBubble
+      message={message(card({ videoCount: 2, showcaseCount: 2 }))}
+      outgoing={false}
+      onSectionPress={onSectionPress}
+    />,
+  );
+  expect(screen.getByTestId('note-card-chip-media').props.accessibilityState).toMatchObject({ disabled: true });
+  fireEvent.press(screen.getByTestId('note-card-chip-media'));
+  expect(onSectionPress).not.toHaveBeenCalled();
+});
+
 test('a section that is still being sent says so and cannot be tapped again', () => {
   const onSectionPress = jest.fn();
   useNoteSectionSendStore.setState({ sending: { 'n1:media': 1 } });
   try {
     render(
       <NoteCardBubble
-        message={message(card({ videoCount: 1, imageCount: 1, showcaseCount: 1 }))}
+        message={message(card({ videoCount: 2, imageCount: 1, showcaseCount: 1 }))}
         outgoing={false}
         onSectionPress={onSectionPress}
       />,
