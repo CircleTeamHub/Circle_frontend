@@ -2334,6 +2334,7 @@
       "request": {
         "accept": "수락",
         "approve": "승인",
+        "loadMoreGroups": "그룹 요청 더 보기",
         "friend": {
           "received": "친구 요청이 도착했습니다",
           "sent": "친구 요청을 보냈습니다",

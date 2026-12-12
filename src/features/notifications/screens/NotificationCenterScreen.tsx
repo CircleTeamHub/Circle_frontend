@@ -546,7 +546,10 @@ export default function NotificationCenterScreen() {
         ItemSeparatorComponent={Divider}
         refreshing={pull.refreshing}
         onRefresh={pull.onRefresh}
-        onEndReached={loadMore}
+        onEndReached={() => {
+          void loadMore();
+          if (showRequests) void requests.loadMoreGroups();
+        }}
         onEndReachedThreshold={0.4}
         contentContainerStyle={{
           paddingHorizontal: Spacing.md,
@@ -564,7 +567,20 @@ export default function NotificationCenterScreen() {
           onPress={() => { failedCursorRef.current = null; setPageFailed(false); void loadMore(); }}
           style={{ padding: Spacing.lg, alignItems: 'center' }}
         ><Text style={{ color: colors.iconAccent }}>{t('common.retry')}</Text></Pressable> : null}
-          {isListTab && !pageFailed && loadingMore ? <ActivityIndicator color={colors.iconAccent} /> : null}</View>}
+          {showRequests && requests.groupPageState === 'failed' ? <Pressable
+            accessibilityRole="button"
+            onPress={() => void requests.loadMoreGroups(true)}
+            style={{ padding: Spacing.lg, alignItems: 'center' }}
+          ><Text style={{ color: colors.iconAccent }}>{t('groupAdmission.loadFailed')} · {t('common.retry')}</Text></Pressable> : null}
+          {/* An unread-only page can gain no visible rows, so scrolling may not trigger pagination again. */}
+          {showRequests && (rows.length === 0 || filter === 'unread') && requests.hasMoreGroups && requests.groupPageState === 'idle' ? <Pressable
+            accessibilityRole="button"
+            onPress={() => void requests.loadMoreGroups()}
+            style={{ padding: Spacing.lg, alignItems: 'center' }}>
+            <Text style={{ color: colors.iconAccent }}>{t('notifications.notice.request.loadMoreGroups')}</Text>
+          </Pressable> : null}
+          {(isListTab && !pageFailed && loadingMore) || (showRequests && requests.groupPageState === 'loading')
+            ? <ActivityIndicator color={colors.iconAccent} /> : null}</View>}
         ListEmptyComponent={loading && !pull.refreshing ? (
           <View style={s.loading} testID="notification-center-loading">
             <ActivityIndicator color={colors.iconAccent} />

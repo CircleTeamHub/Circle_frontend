@@ -2343,6 +2343,7 @@
       "request": {
         "accept": "Aceptar",
         "approve": "Aprobar",
+        "loadMoreGroups": "Cargar más solicitudes de grupo",
         "friend": {
           "received": "Quiere añadirte como amigo",
           "sent": "Enviaste una solicitud de amistad",

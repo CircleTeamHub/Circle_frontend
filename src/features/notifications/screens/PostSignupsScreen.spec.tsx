@@ -247,6 +247,30 @@ test('a second like while the first is still sending is sent too, not dropped', 
   await act(async () => { first.resolve({ count: 1 } as never); });
 });
 
+test('an older refresh cannot undo the latest recognition results', async () => {
+  const olderRefresh = deferred<SignupsResult>();
+  const alice = signup('Alice');
+  const bob = signup('Bob');
+  const likedAlice = { ...alice, recognized: true };
+  const likedBob = { ...bob, recognized: true };
+  jest.mocked(submitPostCollaborationRecognitions).mockResolvedValue({ count: 1 } as never);
+  jest.mocked(fetchMyPostSignups)
+    .mockResolvedValueOnce({ items: [alice, bob], recognitionOpen: true })
+    .mockReturnValueOnce(olderRefresh.promise)
+    .mockResolvedValueOnce({ items: [likedAlice, likedBob], recognitionOpen: false });
+  render(<PostSignupsScreen />);
+  await act(async () => { await Promise.resolve(); });
+
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-Alice')); });
+  await act(async () => { fireEvent.press(screen.getByTestId('signup-like-user-Bob')); });
+  expect(screen.getByTestId('signup-like-user-Bob').props.accessibilityState.selected).toBe(true);
+
+  await act(async () => { olderRefresh.resolve({ items: [likedAlice, bob], recognitionOpen: true }); });
+
+  expect(screen.getByTestId('signup-like-user-Bob').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByText('notifications.signupMgmt.recognitionFull')).toBeTruthy();
+});
+
 function deferredLike() {
   let resolve!: (value: never) => void;
   const promise = new Promise<never>((r) => { resolve = r; });

@@ -475,6 +475,7 @@
       "request": {
         "accept": "Accept",
         "approve": "Approve",
+        "loadMoreGroups": "Load more group requests",
         "friend": {
           "received": "Wants to add you as a friend",
           "sent": "You sent a friend request",

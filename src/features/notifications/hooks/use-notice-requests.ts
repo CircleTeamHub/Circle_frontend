@@ -13,7 +13,6 @@ import {
   fetchGroupAdmissions,
   markGroupAdmissionSeen,
   refreshGroupAdmissionUnread,
-  type GroupAdmissionDetail,
 } from '@/services/api/group-admissions';
 import { getApiErrorMessage } from '@/services/api/errors';
 import {
@@ -24,6 +23,7 @@ import { markFriendActivitiesRead } from '@/features/contacts/utils/mark-friend-
 import {
   readGroupAdmissionsSnapshot,
   writeGroupAdmissionsSnapshot,
+  type GroupAdmissionsSnapshot,
 } from '@/features/groups/group-admissions-cache';
 import { groupOrCircleMutatedSince } from '@/features/chat/utils/group-reload-key';
 import { getGroupEntryHref } from '@/features/groups/routes';
@@ -52,17 +52,22 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
   const [activities, setActivities] = useState<FriendActivity[]>(
     () => readFriendActivitiesCache(sessionEpoch, friendsMutatedSince) ?? [],
   );
-  const [admissions, setAdmissions] = useState<GroupAdmissionDetail[]>(
-    () => readGroupAdmissionsSnapshot(sessionEpoch, undefined, groupOrCircleMutatedSince)?.items ?? [],
-  );
+  const [groupPage, setGroupPage] = useState<GroupAdmissionsSnapshot & { sessionEpoch: number }>(() => ({
+    ...(readGroupAdmissionsSnapshot(sessionEpoch, undefined, groupOrCircleMutatedSince) ?? { items: [], nextCursor: null }),
+    sessionEpoch,
+  }));
+  const groupCursor = groupPage.sessionEpoch === sessionEpoch ? groupPage.nextCursor : null;
+  const [groupPageState, setGroupPageState] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const pendingGroupsRef = useRef<symbol | null>(null);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const liveRef = useRef(true);
   useEffect(() => {
     liveRef.current = true;
     return () => { liveRef.current = false; };
   }, []);
-  // 只认最后一次发出的列表请求;行内接受也会让在途的旧列表作废,否则它晚到会把「已添加」盖回「接受」。
   const reloadGenRef = useRef(0);
+  // 行内操作只作废对应首屏请求。后续页只追加新行，不会覆盖已处理的行。
+  const firstPageRevisionRef = useRef({ friends: 0, groups: 0 });
   const isCurrent = useCallback(
     () => liveRef.current && useAuthStore.getState().sessionEpoch === sessionEpoch,
     [sessionEpoch],
@@ -71,19 +76,57 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
   const reload = useCallback(async () => {
     if (!enabled) return;
     const gen = ++reloadGenRef.current;
+    const { friends: friendRevision, groups: groupRevision } = firstPageRevisionRef.current;
+    const request = Symbol();
+    pendingGroupsRef.current = request;
+    setGroupPageState('idle');
     const startedAt = Date.now();
     const revision = getPageSnapshotRevision();
     const [friends, groups] = await Promise.allSettled([fetchFriendActivities(), fetchGroupAdmissions()]);
+    if (pendingGroupsRef.current === request) pendingGroupsRef.current = null;
     const latest = isCurrent() && gen === reloadGenRef.current;
     if (friends.status === 'fulfilled') {
-      writeFriendActivitiesCache(sessionEpoch, friends.value, startedAt, revision);
-      if (latest) setActivities(friends.value);
+      if (latest && friendRevision === firstPageRevisionRef.current.friends) {
+        writeFriendActivitiesCache(sessionEpoch, friends.value, startedAt, revision);
+        setActivities(friends.value);
+      }
     } else reportHandledFailure('notificationCenter', 'loadFriendRequests', friends.reason);
     if (groups.status === 'fulfilled') {
-      writeGroupAdmissionsSnapshot(sessionEpoch, undefined, groups.value, startedAt, revision);
-      if (latest) setAdmissions(groups.value.items);
+      if (latest && groupRevision === firstPageRevisionRef.current.groups) {
+        writeGroupAdmissionsSnapshot(sessionEpoch, undefined, groups.value, startedAt, revision);
+        setGroupPage({ ...groups.value, sessionEpoch });
+      }
     } else reportHandledFailure('notificationCenter', 'loadGroupRequests', groups.reason);
   }, [enabled, isCurrent, sessionEpoch]);
+
+  const loadMoreGroups = useCallback(async (retry = false) => {
+    if (!enabled || !groupCursor || pendingGroupsRef.current || (groupPageState === 'failed' && !retry) || !isCurrent()) return;
+    const gen = reloadGenRef.current;
+    const request = Symbol();
+    pendingGroupsRef.current = request;
+    setGroupPageState('loading');
+    try {
+      const next = await fetchGroupAdmissions(groupCursor);
+      if (!isCurrent() || gen !== reloadGenRef.current) return;
+      setGroupPage((current) => {
+        const loadedIds = new Set(current.items.map((item) => item.id));
+        return {
+          ...current,
+          items: [...current.items, ...next.items.filter((item) => !loadedIds.has(item.id))],
+          nextCursor: next.nextCursor,
+        };
+      });
+    } catch (error) {
+      if (!isCurrent() || gen !== reloadGenRef.current) return;
+      reportHandledFailure('notificationCenter', 'loadMoreGroupRequests', error);
+      setGroupPageState('failed');
+    } finally {
+      if (pendingGroupsRef.current === request) {
+        pendingGroupsRef.current = null;
+        if (isCurrent()) setGroupPageState((state) => state === 'loading' ? 'idle' : state);
+      }
+    }
+  }, [enabled, groupCursor, groupPageState, isCurrent]);
 
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   const firstKey = useRef(refreshKey);
@@ -94,8 +137,8 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
   }, [refreshKey, reload]);
 
   const notices = useMemo(
-    () => (enabled ? buildRequestNotices(activities, admissions, viewerId, t) : []),
-    [activities, admissions, enabled, t, viewerId],
+    () => (enabled ? buildRequestNotices(activities, groupPage.items, viewerId, t) : []),
+    [activities, groupPage.items, enabled, t, viewerId],
   );
 
   const markFriendRowRead = useCallback(async (ids: string[]) => {
@@ -107,7 +150,7 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
 
   const markAdmissionsRead = useCallback((ids: string[]) => {
     if (ids.length === 0) return;
-    setAdmissions((list) => list.map((a) => (ids.includes(a.id) ? { ...a, unreadCount: 0 } : a)));
+    setGroupPage((page) => ({ ...page, items: page.items.map((a) => (ids.includes(a.id) ? { ...a, unreadCount: 0 } : a)) }));
     void Promise.all(ids.map((id) => markGroupAdmissionSeen(id)))
       .catch((e) => {
         reportHandledFailure('notificationCenter', 'markGroupRequestRead', e);
@@ -134,18 +177,19 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
   const act = useCallback(async (notice: RequestNotice) => {
     if (!notice.action || busyIds.has(notice.id)) return;
     setBusyIds((ids) => new Set(ids).add(notice.id));
-    reloadGenRef.current += 1;
     try {
       if (notice.kind === 'friend') {
         const { activity, unreadActivityIds } = notice.source;
         await acceptFriendRequest(activity.requestId);
         if (!isCurrent()) return;
+        firstPageRevisionRef.current.friends += 1;
         setActivities((list) => list.map((a) => (a.requestId === activity.requestId ? { ...a, requestState: 'ACCEPTED' } : a)));
         void markFriendRowRead(unreadActivityIds);
       } else {
         const updated = await actOnGroupAdmission(notice.source.id, notice.action);
         if (!isCurrent()) return;
-        setAdmissions((list) => list.map((a) => (a.id === updated.id ? { ...a, ...updated } : a)));
+        firstPageRevisionRef.current.groups += 1;
+        setGroupPage((page) => ({ ...page, items: page.items.map((a) => (a.id === updated.id ? { ...a, ...updated } : a)) }));
         if (notice.unread) markAdmissionsRead([notice.source.id]);
       }
     } catch (error) {
@@ -162,8 +206,8 @@ export function useNoticeRequests(enabled: boolean, scope: UserProfileScope, ref
   const markAllRead = useCallback(() => {
     const friendIds = activities.filter((a) => !a.readAt).map((a) => a.id);
     void markFriendRowRead(friendIds);
-    markAdmissionsRead(admissions.filter((a) => (a.unreadCount ?? 0) > 0).map((a) => a.id));
-  }, [activities, admissions, markAdmissionsRead, markFriendRowRead]);
+    markAdmissionsRead(groupPage.items.filter((a) => (a.unreadCount ?? 0) > 0).map((a) => a.id));
+  }, [activities, groupPage.items, markAdmissionsRead, markFriendRowRead]);
 
-  return { notices, busyIds, reload, open, act, markAllRead };
+  return { notices, busyIds, reload, loadMoreGroups, hasMoreGroups: groupCursor !== null, groupPageState, open, act, markAllRead };
 }
