@@ -382,7 +382,7 @@ test('allowPeerMediaUrl still rejects a CDN host that was not configured', () =>
 test('allowPeerMediaUrl accepts configured preproduction R2 origins and rejects other Workers and accounts', () => {
   const mediaOrigins = [
     'https://windnote-preprod-tokyo-1447743949.cos.ap-tokyo.myqcloud.com',
-    'https://api-43-134-85-95.sslip.io',
+    'https://api.windnote.app',
     'https://windnote-media-preprod-delivery.yiboding1998.workers.dev',
     'https://0bea489023c1d8692a19dadaf15dcf95.r2.cloudflarestorage.com',
   ];

@@ -1068,7 +1068,7 @@ test('preproduction media origins pin legacy delivery and both R2 origins togeth
     validateMetadata,
   } = require('../.github/scripts/verify-android-preprod');
   const cos = 'https://windnote-preprod-tokyo-1447743949.cos.ap-tokyo.myqcloud.com';
-  const delivery = 'https://api-43-134-85-95.sslip.io';
+  const delivery = 'https://api.windnote.app';
   const worker = 'https://windnote-media-preprod-delivery.yiboding1998.workers.dev';
   const r2 = 'https://0bea489023c1d8692a19dadaf15dcf95.r2.cloudflarestorage.com';
   const origins = [cos, delivery, worker, r2];
@@ -1096,7 +1096,7 @@ test('preproduction media origins pin legacy delivery and both R2 origins togeth
     `${cos},${delivery},${r2}`,
     `${cos},${delivery},${r2},${worker}`,
     `${origins.join(',')},`,
-    `${cos},http://api-43-134-85-95.sslip.io,${worker},${r2}`,
+    `${cos},http://api.windnote.app,${worker},${r2}`,
     `${cos},${delivery}/,${worker},${r2}`,
     `${origins.join(',')},https://untrusted.example`,
   ]) {
@@ -1115,8 +1115,13 @@ test('preproduction media origins pin legacy delivery and both R2 origins togeth
     validateApkContents(Buffer.from(EXPECTED.apiHost)).join('\n'),
     /windnote-preprod-tokyo-1447743949\.cos\.ap-tokyo\.myqcloud\.com/,
   );
-  // 东京旧机的 sslip 域名跟着已易主的 IP 走,残留在包里就是把令牌发给陌生人。
-  for (const stale of ['api-43-133-201-42.sslip.io', 'media-43-133-201-42.sslip.io']) {
+  // sslip 域名不归我们管(东京那台 IP 已易主,新加坡这台被拉黑后解析到别人的机器),
+  // 残留在包里就是把令牌发给陌生人。
+  for (const stale of [
+    'api-43-133-201-42.sslip.io',
+    'media-43-133-201-42.sslip.io',
+    'api-43-134-85-95.sslip.io',
+  ]) {
     assert.match(
       validateApkContents(Buffer.concat([allHosts, Buffer.from(`\n${stale}`)])).join('\n'),
       new RegExp(stale.replace(/\./g, '\\.')),
