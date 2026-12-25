@@ -31,7 +31,13 @@ jest.mock('@/components/ui/themed-switch', () => ({ ThemedSwitch: () => null }))
 jest.mock('@/components/ui/divider', () => ({ Divider: () => null }));
 jest.mock('@/components/ui/nav-header', () => ({ NavHeader: () => null }));
 jest.mock('@/components/ui/menu-row', () => ({ MenuRow: () => null }));
-jest.mock('@/components/ui/option-picker-sheet', () => ({ OptionPickerSheet: () => null }));
+const mockPickers: Record<string, { selectedValue: unknown; onSelect: (value: never) => void }> = {};
+jest.mock('@/components/ui/option-picker-sheet', () => ({
+  OptionPickerSheet: (props: { title: string; selectedValue: unknown; onSelect: (value: never) => void }) => {
+    mockPickers[props.title] = props;
+    return null;
+  },
+}));
 jest.mock('@/components/ui/keyboard-avoiding-container', () => ({
   KeyboardAvoidingContainer: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -233,4 +239,31 @@ test('media over the size limit is turned away when picked, not when publishing'
   expect(uploadLocalFileToPresignedUrl).toHaveBeenCalledWith(
     'https://upload.test', 'image/jpeg', 'file:///photo.jpg', expect.any(Object), undefined, expect.any(Object),
   );
+});
+
+test('a post never ends on its own unless the author picks a time', async () => {
+  usePostFormStore.setState({ selectedCircles: [circle], selectedCities: ['上海'], selectedNote: null });
+  jest.mocked(createPlazaPost).mockResolvedValue({ id: 'published' } as never);
+  const publish = async () => {
+    fireEvent.changeText(screen.getByPlaceholderText('plaza.create.contentPlaceholder'), 'Hello');
+    fireEvent.press(screen.getByText('plaza.create.submit'));
+    await waitFor(() => expect(createPlazaPost).toHaveBeenCalledTimes(1));
+    return jest.mocked(createPlazaPost).mock.calls[0][0];
+  };
+
+  const first = render(<CreatePostScreen />);
+  expect(mockPickers['plaza.create.expiryPickerTitle'].selectedValue).toBeNull();
+  const untouched = await publish();
+  expect(untouched.neverExpires).toBe(true);
+  // 后端两个都收到时以 neverExpires 为准,但别发自相矛盾的请求。
+  expect(untouched).not.toHaveProperty('expiresInHours');
+  first.unmount();
+
+  jest.mocked(createPlazaPost).mockClear();
+  usePostFormStore.setState({ selectedCircles: [circle], selectedCities: ['上海'], selectedNote: null });
+  render(<CreatePostScreen />);
+  act(() => mockPickers['plaza.create.expiryPickerTitle'].onSelect(72 as never));
+  const timed = await publish();
+  expect(timed.expiresInHours).toBe(72);
+  expect(timed).not.toHaveProperty('neverExpires');
 });

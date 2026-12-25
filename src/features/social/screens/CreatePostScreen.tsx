@@ -255,7 +255,8 @@ export default function CreatePostScreen() {
     number | null
   >(null);
   const [signupFancyEnabled, setSignupFancyEnabled] = useState(false);
-  const [expiresInHours, setExpiresInHours] = useState(6);
+  // null = 不自动删除。不强制作者选到期时间(11.16 测试清单第 9 条)。
+  const [expiresInHours, setExpiresInHours] = useState<number | null>(null);
   const [activePicker, setActivePicker] = useState<
     'postExpiry' | 'signupVip' | 'signupCredit' | null
   >(null);
@@ -378,6 +379,10 @@ export default function CreatePostScreen() {
   const expiryOptions = useMemo(
     () => [
       {
+        value: null,
+        label: t('plaza.create.expiryNever', { defaultValue: '不自动删除' }),
+      },
+      {
         value: 6,
         label: t('plaza.create.expiry6h', { defaultValue: '6 小时后到期' }),
       },
@@ -488,7 +493,7 @@ export default function CreatePostScreen() {
         cities: selectedCities,
         noteId: selectedNote?.id ?? null,
         isHorn: hornEnabled,
-        expiresInHours,
+        ...(expiresInHours === null ? { neverExpires: true as const } : { expiresInHours }),
         // 查看/互动限制已合并到报名限制；这三项保留字段但一律传默认值（不限制）。
         vipRestriction: null,
         creditRestriction: null,

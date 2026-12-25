@@ -465,7 +465,9 @@ export interface CreatePlazaPostInput {
   cities: string[];
   noteId: string | null;
   isHorn: boolean;
-  expiresInHours: number;
+  /** 二选一：几小时后自动结束，或不自动结束（作者自己删）。 */
+  expiresInHours?: number;
+  neverExpires?: true;
   vipRestriction: number | null;
   creditRestriction: number | null;
   fancyRestriction: boolean;
