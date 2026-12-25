@@ -1465,10 +1465,10 @@
       "colorGreen": "Green: within 3 days, ending soon.",
       "colorOrange": "Orange: less than 1 day left — sign up now.",
       "stepsTitle": "How to play",
-      "step1": "Start an activity: post in a circle, set how long it runs (1/3/7 days) and any sign-up requirements, and share it to several circles and cities at once.",
+      "step1": "Start an activity: post in a circle, optionally set when it expires and any sign-up requirements, and share it to several circles and cities at once.",
       "step2": "Sign up: tap 'Sign up' on an activity you like; join if you meet the requirements, and cancel anytime.",
       "step3": "Stay in the loop: when there are new activities, a red dot appears on the plane icon at the bottom. Tap it to see the latest (toggle it with the switches on this page).",
-      "step4": "Wrap up with likes: after an activity ends, the host can like up to 3 participants they enjoyed working with, who each get a notification and progress toward the Top Collaborator badge."
+      "step4": "Wrap up with likes: after an activity ends (or anytime if it has no expiry), the host can like up to 3 participants they enjoyed working with, who each get a notification and progress toward the Top Collaborator badge."
     },
     "filter": {
       "title": "Filter",
@@ -1682,6 +1682,7 @@
       "pleaseSelectRequired": "Select (required)",
       "expiryLabel": "Post expiry",
       "expiryPickerTitle": "Choose post expiry",
+      "expiryNever": "Don't delete automatically",
       "expiry6h": "Expires in 6 hours",
       "expiry24h": "Expires in 24 hours",
       "expiry3d": "Expires in 3 days",

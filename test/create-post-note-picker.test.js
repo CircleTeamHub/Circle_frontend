@@ -39,7 +39,7 @@ test('create post screen exposes a post expiry picker and submits expiresInHours
   // 到期文案在两种语言里齐全。
   const en = JSON.parse(read('src/i18n/locales/en.json'));
   const zh = JSON.parse(read('src/i18n/locales/zh.json'));
-  for (const k of ['expiryLabel', 'expiry24h', 'expiry3d', 'expiry7d']) {
+  for (const k of ['expiryLabel', 'expiryNever', 'expiry24h', 'expiry3d', 'expiry7d']) {
     assert.ok(en.plaza.create[k], `en plaza.create.${k}`);
     assert.ok(zh.plaza.create[k], `zh plaza.create.${k}`);
   }

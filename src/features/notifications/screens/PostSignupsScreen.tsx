@@ -214,7 +214,7 @@ export default function PostSignupsScreen() {
     [signups],
   );
   const remainingSlots = Math.max(0, RECOGNITION_LIMIT - alreadyRecognizedCount - likingIds.size);
-  // 活动结束后(后端 recognitionOpen)每行右侧出现大拇指;名额用完后后端会收口,
+  // 活动结束后、或帖子不自动删除时(后端 recognitionOpen)每行右侧出现大拇指;名额用完后后端会收口,
   // 已点过的人仍显示实心大拇指。
   const showLikes = signups.length > 0 && (recognitionOpen || alreadyRecognizedCount > 0);
   const canLikeMore = recognitionOpen && remainingSlots > 0;

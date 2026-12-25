@@ -125,10 +125,11 @@ test('chat image bubble opens the full-screen viewer on tap', () => {
   assert.match(source, /privacyMode=\{ephemeral \? 'ephemeral' : 'standard'\}/);
 });
 
-test('post expiry defaults to six hours and remains manually selectable', () => {
+test('post expiry is optional: no auto-delete by default, times remain selectable', () => {
   const source = read('src/features/social/screens/CreatePostScreen.tsx');
 
-  assert.match(source, /useState\(6\)/);
+  // 9 月定的默认 6 小时已被 11.16 清单第 9 条取代：不强制设到期时间。
+  assert.match(source, /setExpiresInHours\] = useState<number \| null>\(null\)/);
   assert.match(source, /value:\s*6/);
   assert.match(source, /value:\s*24/);
   assert.match(source, /selectedValue=\{expiresInHours\}/);
