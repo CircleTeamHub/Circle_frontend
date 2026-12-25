@@ -14,18 +14,18 @@ Configure metadata and signing for the private build without putting secret valu
 
 The preproduction APK takes its version and `versionCode` from `app.json` for each `main` build. The current candidate is Android `v1.0.1` (`versionCode` `1000001`). Its test deployment contract is:
 
-- API and chat fallback: `https://api-43-134-85-95.sslip.io`
+- API and chat fallback: `https://api.windnote.app`
 - media origins, in this order (`EXPO_PUBLIC_MEDIA_ORIGINS`):
   - `https://windnote-preprod-tokyo-1447743949.cos.ap-tokyo.myqcloud.com` — retain the COS origin for existing private presigned media URLs and rollback
-  - `https://api-43-134-85-95.sslip.io` — retain the existing public delivery origin under `/circle/*`, where Caddy proxies to COS, for saved URLs and rollback
+  - `https://api.windnote.app` — retain the existing public delivery origin under `/circle/*`, where Caddy proxies to COS, for saved URLs and rollback
   - `https://windnote-media-preprod-delivery.yiboding1998.workers.dev` — the R2 public delivery Worker for permanent public-folder URLs
   - `https://0bea489023c1d8692a19dadaf15dcf95.r2.cloudflarestorage.com` — the R2 S3 API origin for authorized private presigned media URLs; private objects must not use the public Worker
 
 Before backend R2 cutover, coordinate the repository's `EXPO_PUBLIC_MEDIA_ORIGINS` variable with this exact four-origin order, build a new APK, and verify both its metadata and embedded hosts with the preproduction verifier. Verify public Worker and authorized private signed media in the installed new client before switching backend storage. Installed old clients do not gain new media origins from a server switch; keep COS/API delivery available for existing references and rollback. This source change alone does not authorize a repository-variable change, APK publication, or backend cutover.
 
-These values identify the Singapore test stack (`43.134.85.95`), not production. The Tokyo stack (`43.133.201.42`) expired in 2026-10 and its IP was reassigned, so its `sslip.io` hostnames are listed as forbidden. A preproduction workflow must verify every expected hostname is embedded and that obsolete tunnel/OpenIM hostnames are absent before retaining its private artifact.
+These values identify the Singapore test stack (`43.134.85.95`), not production. The Tokyo stack (`43.133.201.42`) expired in 2026-10 and its IP was reassigned, so its `sslip.io` hostnames are listed as forbidden. The Singapore stack's own `api-43-134-85-95.sslip.io` is forbidden too: sslip.io blocked that IP in 2026-12 and the name now resolves to someone else's block page. A preproduction workflow must verify every expected hostname is embedded and that obsolete tunnel/OpenIM hostnames are absent before retaining its private artifact.
 
-For local Expo/development-client testing, set `EXPO_PUBLIC_API_URL=https://api-43-134-85-95.sslip.io` in the ignored `.env.local`. If explicitly configured, chat and geocoder origins must use the same stack. Restart Metro with `npx expo start --clear` and reload the phone after changing public environment variables. Do not commit `.env.local` or its credentials.
+For local Expo/development-client testing, set `EXPO_PUBLIC_API_URL=https://api.windnote.app` in the ignored `.env.local`. If explicitly configured, chat and geocoder origins must use the same stack. Restart Metro with `npx expo start --clear` and reload the phone after changing public environment variables. Do not commit `.env.local` or its credentials.
 
 To investigate slow note saves in a development build, the Expo console emits `note.save.phase` with `stage=prepare`, `request`, and `reconcile`, followed by `note.save.completed` (or `note.save.failed` with the failing phase). Durations are milliseconds; no note text, title, account ID, media URL, or request body is logged. The request phase includes auth refresh and response mapping; correlate nearby `api.request.slow`/`api.request.completed` records with backend logs using their `requestId`. A fast `/healthz` is only a liveness check and does not measure authenticated note writes or database pressure.
 

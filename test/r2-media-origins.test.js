@@ -5,7 +5,7 @@ const { EXPECTED, preprodVersionCode, validateMetadata, validateApkContents } =
   require('../.github/scripts/verify-android-preprod');
 const origins = [
   'https://windnote-preprod-tokyo-1447743949.cos.ap-tokyo.myqcloud.com',
-  'https://api-43-134-85-95.sslip.io',
+  'https://api.windnote.app',
   'https://windnote-media-preprod-delivery.yiboding1998.workers.dev',
   'https://0bea489023c1d8692a19dadaf15dcf95.r2.cloudflarestorage.com',
 ];
